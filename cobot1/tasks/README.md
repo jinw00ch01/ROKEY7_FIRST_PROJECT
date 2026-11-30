@@ -113,6 +113,11 @@ release_compliance_ctrl()
 
 ### 2.4 `FlipTask` — 네 가지 모션을 구간마다 골라 쓴다
 
+<p align="center">
+  <img src="../../docs/assets/02_flip_to_plate.gif" alt="뒤집기와 플레이팅 시연" width="640"><br>
+  <sub>뒤집개로 팬케이크를 떠서 뒤집고 접시로 옮긴다.</sub>
+</p>
+
 한 메서드 안에서 제어 방식이 네 번 바뀐다.
 
 | 구간 | 모션 | 고른 이유 |
@@ -185,6 +190,11 @@ mwait(0.5)
 ### 2.6 `PowderTask` — 뒤집고 흔든다
 
 가루통은 뒤집는다고 가루가 쏟아지지 않는다. 흔들어야 나온다.
+
+<p align="center">
+  <img src="../../docs/assets/03_topping.gif" alt="가루 토핑 시연" width="640"><br>
+  <sub>가루통을 접시 위에서 기울여 흔든다. 소스는 앞 단계에서 뿌려진 상태다.</sub>
+</p>
 
 ```python
 io.move_line_safe(p['plate_above'], vel=100, acc=100)

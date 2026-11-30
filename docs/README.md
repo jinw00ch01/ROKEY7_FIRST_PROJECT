@@ -33,6 +33,19 @@
 | 06 | [테스트·검증](06-testing.md) | 검증 전략, 시나리오 23건, 자동화 검사 현황, 로봇 없이 검증할 수 있는 범위 |
 | 07 | [개발 이력과 회고](07-retrospective.md) | 개발 단계, 기술적 난제 6건, 알려진 이슈 16건과 해결된 2건, 개선 로드맵 |
 
+## 시연 자료 (`docs/assets/`)
+
+팀원이 정리한 [기술 문서(Notion)](https://capable-moss-bbd.notion.site/Pancake-Cobot-System-Technical-Deep-Dive-3e046f508ab380f5bf03dc062896cfbc)의 영상과 그림을 가져온 것이다. 시연에는 노란색 점토로 만든 모형 팬케이크를 썼다.
+
+| 파일 | 내용 | 쓰인 곳 |
+|------|------|---------|
+| [`01_kiosk_robot_sync.gif`](assets/01_kiosk_robot_sync.gif) | 키오스크 진행 화면과 로봇 공정의 연동 (반죽 배치 ~ 프레스) | [README](../README.md) · [03](03-workflow.md#2-16-반죽-배치) · [backend](../backend/README.md#4-고객-키오스크--user_interfacehtml) |
+| [`02_flip_to_plate.gif`](assets/02_flip_to_plate.gif) | 뒤집개로 뒤집어 접시로 옮기는 동작 | [README](../README.md#시연-장면) · [03](03-workflow.md#52-뒤집기와-플레이팅--fliptaskflip_item_with_spatula) · [tasks](../cobot1/tasks/README.md#24-fliptask--네-가지-모션을-구간마다-골라-쓴다) |
+| [`03_topping.gif`](assets/03_topping.gif) | 가루통을 흔들어 뿌리는 동작 | [README](../README.md#시연-장면) · [03](03-workflow.md#72-뿌리기--powdertasksprinkle_powder) · [tasks](../cobot1/tasks/README.md#26-powdertask--뒤집고-흔든다) |
+| [`Pancake_System_Architecture_Monochrome.svg`](assets/Pancake_System_Architecture_Monochrome.svg) | 시스템 구성 개요도 | [README](../README.md#3-시스템-구성) · [02](02-architecture.md#1-시스템-컨텍스트) |
+| [`Pancake_Robot_Workflow_Monochrome.svg`](assets/Pancake_Robot_Workflow_Monochrome.svg) | 6단계 공정 개요도 | [03](03-workflow.md#1-전체-흐름) |
+| [`Pancake_Final_Plate.jpg`](assets/Pancake_Final_Plate.jpg) | 공정이 끝난 접시 | [README](../README.md#시연-장면) · [03](03-workflow.md#73-가루통-return--toolmanager_return_powder_bottle) |
+
 ## 디렉토리별 문서
 
 | 디렉토리 | 문서 | 다루는 내용 |

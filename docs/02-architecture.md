@@ -8,6 +8,13 @@
 
 ## 1. 시스템 컨텍스트
 
+<p align="center">
+  <img src="assets/Pancake_System_Architecture_Monochrome.svg" alt="시스템 아키텍처 개요" width="900"><br>
+  <sub>웹 화면, Firebase, ROS 2 백엔드, 로봇 사이의 명령과 상태 흐름.</sub>
+</p>
+
+위 그림은 명령과 상태가 흐르는 큰 줄기다. 아래 다이어그램은 같은 구성을 파일과 프로세스 단위로 나타낸다.
+
 ```mermaid
 flowchart TB
     subgraph WEB["UI 단말 (브라우저)"]

@@ -10,6 +10,11 @@
 
 ## 1. 전체 흐름
 
+<p align="center">
+  <img src="assets/Pancake_Robot_Workflow_Monochrome.svg" alt="6단계 공정 개요" width="900"><br>
+  <sub>6단계 공정 순서. 소스와 가루는 선택한 경우에만 실행한다.</sub>
+</p>
+
 ```mermaid
 flowchart TD
     START(["주문 접수<br/>source · powder 선택값"]) --> S1
@@ -78,6 +83,11 @@ flowchart TD
 ## 2. 1/6 반죽 배치
 
 **목표.** 집게를 들고, 반죽을 집어 그릴 위에 놓고, 집게를 돌려놓는다.
+
+<p align="center">
+  <img src="assets/01_kiosk_robot_sync.gif" alt="반죽 배치와 프레스 시연" width="720"><br>
+  <sub>반죽 배치에서 프레스까지의 시연. 키오스크 진행 화면(오른쪽 아래)과 로봇 공정의 연동. 집게로 반죽을 놓고 프레스로 누르는 동안 화면의 팬케이크 그림이 함께 바뀐다.</sub>
+</p>
 
 ### 2.1 집게 pick — `ToolManager._pick_tongs()`
 
@@ -194,6 +204,11 @@ flowchart TD
 | 6 | 직선 상승 | `anchor_pos_0` |
 
 ### 5.2 뒤집기와 플레이팅 — `FlipTask.flip_item_with_spatula()`
+
+<p align="center">
+  <img src="assets/02_flip_to_plate.gif" alt="뒤집기와 플레이팅 시연" width="720"><br>
+  <sub>뒤집개로 팬케이크를 떠서 뒤집고 접시로 옮긴다.</sub>
+</p>
 
 ```mermaid
 flowchart LR
@@ -337,9 +352,19 @@ flowchart TD
 주기 모션은 베이스 좌표계 기준 Y 15 mm, Z 30 mm, Rx 30°를 1초 주기로 5회 흔든다.
 코드에는 `movel(time=0.3)`으로 두 자세를 빠르게 오가는 초기 방식이 주석으로 남아 있다. 세 축을 동시에 흔드는 주기 모션 쪽으로 바꾼 것이다.
 
+<p align="center">
+  <img src="assets/03_topping.gif" alt="가루 토핑 시연" width="720"><br>
+  <sub>가루통을 접시 위에서 기울여 흔든다. 소스는 앞 단계에서 뿌려진 상태다.</sub>
+</p>
+
 ### 7.3 가루통 return — `ToolManager._return_powder_bottle()`
 
 `bottle_lift` → `bottle_pick` (vel 80) → `release_90mm` → `bottle_lift` → 관절 이동 `ready` (vel 100).
+
+<p align="center">
+  <img src="assets/Pancake_Final_Plate.jpg" alt="완성된 접시" width="420"><br>
+  <sub>공정이 끝난 접시. 모형 팬케이크 위에 소스와 가루가 올라가 있다.</sub>
+</p>
 
 ---
 

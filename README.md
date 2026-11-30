@@ -16,6 +16,12 @@
 ![Firebase](https://img.shields.io/badge/Firebase-Realtime%20DB-FFCA28?logo=firebase&logoColor=black)
 ![License](https://img.shields.io/badge/License-Apache%202.0-green)
 
+<br>
+
+<img src="docs/assets/01_kiosk_robot_sync.gif" alt="키오스크 화면과 로봇 공정의 연동 시연" width="720">
+
+<sub>키오스크 진행 화면(오른쪽 아래)과 로봇 공정이 함께 진행된다. 시연에는 노란색 점토로 만든 모형 팬케이크를 썼다.</sub>
+
 </div>
 
 ---
@@ -87,6 +93,13 @@
 ---
 
 ## 3. 시스템 구성
+
+<p align="center">
+  <img src="docs/assets/Pancake_System_Architecture_Monochrome.svg" alt="시스템 아키텍처 개요" width="900"><br>
+  <sub>웹 화면, Firebase, ROS 2 백엔드, 로봇 사이의 명령과 상태 흐름.</sub>
+</p>
+
+위 그림이 큰 줄기이고, 아래는 같은 구성을 파일과 노드 단위로 풀어 쓴 것이다.
 
 ```mermaid
 flowchart TB
@@ -164,6 +177,20 @@ flowchart LR
 | ⑥ 가루 | 가루통 | 통을 뒤집어 3축 동시 진동 5회 | `move_periodic` |
 
 각 단계는 **도구 pick → 핵심 동작 → 도구 return**으로 구성된다. 모션 하나하나의 순서와 좌표는 [공정 워크플로우 상세](docs/03-workflow.md)에 표로 정리했다.
+
+### 시연 장면
+
+<table>
+  <tr>
+    <td width="50%" align="center"><img src="docs/assets/02_flip_to_plate.gif" alt="뒤집기와 플레이팅 시연"><br><sub>④ 뒤집기 · 플레이팅 — 뒤집개로 팬케이크를 떠서 뒤집고 접시로 옮긴다.</sub></td>
+    <td width="50%" align="center"><img src="docs/assets/03_topping.gif" alt="가루 토핑 시연"><br><sub>⑥ 가루 — 가루통을 접시 위에서 기울여 흔든다. 소스는 앞 단계에서 뿌려진 상태다.</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/assets/Pancake_Final_Plate.jpg" alt="완성된 접시" width="420"><br>
+  <sub>공정이 끝난 접시. 모형 팬케이크 위에 소스와 가루가 올라가 있다.</sub>
+</p>
 
 ---
 
@@ -404,6 +431,7 @@ ros2 launch dsr_bringup2 dsr_bringup2_rviz.launch.py mode:=virtual host:=127.0.0
 cobot1/                              ← 저장소 루트 = ROS 2 패키지
 ├── README.md                        이 문서
 ├── docs/                            주제별 기술 문서 (01 ~ 07)
+│   └── assets/                      시연 GIF, 도식, 결과 사진
 │
 ├── cobot1/                          파이썬 패키지
 │   ├── helpers/

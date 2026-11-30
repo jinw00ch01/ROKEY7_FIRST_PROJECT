@@ -216,6 +216,11 @@ while not future.done() and (time.time() - start) < timeout:
 
 ## 4. 고객 키오스크 — `user_interface.html`
 
+<p align="center">
+  <img src="../docs/assets/01_kiosk_robot_sync.gif" alt="키오스크 화면과 로봇 공정의 연동 시연" width="720"><br>
+  <sub>키오스크 진행 화면(오른쪽 아래)과 로봇 공정의 연동. 집게로 반죽을 놓고 프레스로 누르는 동안 화면의 팬케이크 그림이 함께 바뀐다.</sub>
+</p>
+
 ### 4.1 화면 흐름
 
 ```mermaid
