@@ -1,663 +1,448 @@
-# Doosan M0609 팬케이크 공정 자동화 로봇 시스템
+<div align="center">
 
-## 프로젝트 개요
+<img src="backend/%ED%8C%AC%EC%BC%80%EC%9D%B4%ED%81%AC%EC%9A%94%EC%A0%95.png" alt="팬케이크 요정" width="150">
 
-Doosan M0609 6축 협동 로봇을 활용한 **팬케이크 조리 공정 자동화 시스템**입니다.
-반죽 배치부터 프레스, 뒤집기, 접시 세팅, 소스/가루 토핑까지 6단계 공정을 자동 수행하며,
-Firebase 기반 웹 UI를 통해 원격 제어 및 실시간 모니터링이 가능합니다.
+# 요정의 팬케이크 공방
 
-### 핵심 기능
+**Doosan M0609 협동 로봇 기반 팬케이크 공정 자동화 시스템**
 
-- **6단계 자동 공정**: 반죽 → 프레스 → 접시 세팅 → 뒤집기 → 소스 → 가루
-- **5종 도구 자동 교환**: 집게, 프레스, 뒤집개, 소스병, 가루통의 자동 pick/return
-- **힘 제어 및 컴플라이언스**: 반죽 누르기(힘 제어), 뒤집기(컴플라이언스 모드), 뒤집개 반납(힘 감지)
-- **스플라인 경로**: 뒤집기 후 스윕 동작에 movesx 스플라인 곡선 적용 (부드러운 연속 이동)
-- **웹 기반 원격 제어**: Firebase Realtime DB를 통한 실시간 명령/상태 동기화
-- **4단계 안전 복구 시스템**: DrlStop → SetRobotControl → 재초기화 → MoveResume
-- **그리퍼 자동 복원**: 안전정지/비상정지 시 디지털 출력 리셋 방지를 위한 즉시 복원
-- **Tool/TCP 자동 검증**: 매 모션 전 1회 검증, 모드 전환 시 자동 재설정
-- **이중 UI**: 관리자 대시보드 + 고객용 키오스크 UI (팬케이크 요정 테마, TTS 음성 안내)
+고객이 키오스크에서 토핑을 고르면, 로봇 한 대가 도구 다섯 가지를 스스로 바꿔 가며<br>
+반죽 배치부터 토핑까지 여섯 단계를 수행한다.
+
+![ROS 2](https://img.shields.io/badge/ROS%202-Humble-22314E?logo=ros&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.10-3776AB?logo=python&logoColor=white)
+![Ubuntu](https://img.shields.io/badge/Ubuntu-22.04-E95420?logo=ubuntu&logoColor=white)
+![Robot](https://img.shields.io/badge/Robot-Doosan%20M0609-005EB8)
+![Firebase](https://img.shields.io/badge/Firebase-Realtime%20DB-FFCA28?logo=firebase&logoColor=black)
+![License](https://img.shields.io/badge/License-Apache%202.0-green)
+
+</div>
 
 ---
 
-## 시스템 환경
+## 목차
 
-| 항목 | 사양 |
+1. [프로젝트 요약](#1-프로젝트-요약)
+2. [제품 개요](#2-제품-개요)
+3. [시스템 구성](#3-시스템-구성)
+4. [공정 흐름](#4-공정-흐름)
+5. [핵심 기술](#5-핵심-기술)
+6. [설계 결정](#6-설계-결정)
+7. [빠른 시작](#7-빠른-시작)
+8. [검증 현황](#8-검증-현황)
+9. [한계와 다음 단계](#9-한계와-다음-단계)
+10. [개발 이력](#10-개발-이력)
+11. [문서 지도](#11-문서-지도)
+12. [저장소 구조](#12-저장소-구조)
+
+---
+
+## 1. 프로젝트 요약
+
+| 항목 | 내용 |
 |------|------|
-| OS | Ubuntu 22.04 LTS |
-| ROS2 | Humble Hawksbill |
-| Python | 3.10 |
-| 로봇 | Doosan M0609 |
-| 그리퍼 | GripperDA_v1 (디지털 출력 3핀 제어, 6종 프리셋) |
-| 드라이버 | doosan-robot2 (dsr_bringup2, dsr_msgs2) |
-| 백엔드 | Firebase Admin SDK + Realtime Database |
-| 프론트엔드 | HTML/CSS/JS + Firebase JS SDK + Web Speech API (TTS) |
+| 과제 | ROKEY 7기 협동 로봇 프로젝트 (저장소명 기준) |
+| 기간 | 2026년 4월 (개발 커밋 04-20 ~ 04-22, 단독 저장소 공개 04-28) |
+| 로봇 | Doosan M0609 (6축, 가반하중 6 kg, 작업반경 900 mm) + 디지털 I/O 그리퍼 |
+| 플랫폼 | Ubuntu 22.04 · ROS 2 Humble · Python 3.10 · `doosan-robot2` |
+| 연동 | Firebase Realtime Database · HTML / CSS / JavaScript · Web Speech API |
+| 규모 | 파이썬 약 3,800줄 (공정 코드 1,550 · 백엔드 640 · 레거시 1,520 · 보조 도구 130) · 웹 UI 약 1,600줄 |
+
+### 이 프로젝트가 푼 문제
+
+협동 로봇으로 조리 공정을 자동화할 때 부딪히는 문제는 세 가지였다.
+
+| 문제 | 접근 | 결과 |
+|------|------|------|
+| **도구가 여러 개다.** 집고, 누르고, 뒤집고, 짜고, 뿌리는 동작은 한 가지 말단 장치로 할 수 없다 | 그리퍼가 도구를 직접 집어 쓰고 돌려놓는다. 도구마다 파지 폭과 접근 방법을 따로 정의하고, 지금 든 도구를 추적한다 | 도구 5종 자동 교환, 별도 툴 체인저 없음 |
+| **대상이 무르고 매번 다르다.** 반죽은 위치 제어만으로 다룰 수 없다 | 프레스는 목표 힘으로 누르고, 뒤집개는 낮은 강성으로 그릴 면에 밀착시키고, 반납은 힘으로 걸림을 감지해 보정한다 | 힘 제어 2종, 힘 감지 재시도 1종 |
+| **사람 옆에서 돈다.** 멈추는 것은 컨트롤러가 하지만, 멈춘 뒤에 이어 가는 것은 소프트웨어의 몫이다 | 로봇 상태를 폴링해 정지를 감지하고, 4단계 절차로 복구하며, 끊긴 모션을 같은 목표로 다시 실행한다 | 공정을 처음부터 다시 하지 않고 재개 |
 
 ---
 
-## 사용 장비 목록
+## 2. 제품 개요
 
-### 로봇 / 제어 하드웨어
+### 사용자와 화면
 
-| 분류 | 품목 | 비고 |
-|------|------|------|
-| 협동 로봇 | Doosan M0609 (6축) | 가반하중 6 kg, 작업반경 900 mm |
-| 로봇 컨트롤러 | Doosan 컨트롤박스 | 디지털 I/O, 비상정지 입력 포함 |
-| 그리퍼 | GripperDA_v1 | 컨트롤박스 디지털 출력 3핀(1·2·3)으로 6종 프리셋 제어 |
-| 비상정지 버튼 | 외부 E-STOP | 컨트롤박스 안전 입력 연결 |
-| 티칭 펜던트 | Doosan TP | 수동 모드 / 좌표 티칭 용도 |
+| 사용자 | 화면 | 할 수 있는 일 |
+|--------|------|---------------|
+| 고객 | 키오스크 [`user_interface.html`](backend/user_interface.html) | 토핑 선택, 주문, 진행 상황 보기 (애니메이션 + 음성 안내) |
+| 관리자 | 대시보드 [`index.html`](backend/index.html) | 주문, 일시정지·재개, 보호정지·비상정지 해제 |
+| 개발자 | 명령행 | 전체 공정 실행, 단계 단독 실행, 좌표 수정 |
 
-### 운영 PC
+고객 화면에서는 로봇을 재개시킬 수 없다. 복구 버튼은 관리자 화면에만 있다.
 
-| 분류 | 용도 | 비고 |
-|------|------|------|
-| 제어 PC (노트북 #1) | ROS2 드라이버 + `robot_backend.py` 실행 | Ubuntu 22.04 / ROS2 Humble |
-| UI PC (노트북 #2) | 관리자 대시보드 / 키오스크 UI 표시 | 브라우저만 있으면 가능 (Firebase 경유 동기화) |
+### 주요 기능
 
-> 1대로도 운용 가능하지만, 키오스크 화면을 손님에게 분리 노출하는 경우 2대 운용을 권장합니다 (자세한 절차는 `PROJECT_MANUAL.md` 참고).
+| 분류 | 기능 | 상세 문서 |
+|------|------|-----------|
+| 공정 | 반죽 배치 → 프레스 → 접시 세팅 → 뒤집기·플레이팅 → 소스 → 가루. 소스와 가루는 선택 | [공정 워크플로우](docs/03-workflow.md) |
+| 도구 | 집게, 프레스, 뒤집개, 소스병, 가루통의 자동 pick / return | [managers](cobot1/managers/README.md) |
+| 원격 제어 | 웹에서 주문, 실시간 상태 동기화, 일시정지·재개 | [backend](backend/README.md) |
+| 안전 | 보호정지·비상정지 자동 감지, 버튼 하나로 복구, 정지 시 그리퍼 유지 | [안전·복구](docs/04-safety-recovery.md) |
+| 개발 지원 | 단계 단독 실행, 좌표 중앙 관리, Tool/TCP 자동 검증, 로봇 모니터 GUI | [helpers](cobot1/helpers/README.md) · [script](script/README.md) |
 
-### 작업 환경 / 소모품
-
-| 분류 | 품목 | 용도 |
-|------|------|------|
-| 도구 | 집게 (tongs) | 반죽 pick & place |
-| 도구 | 프레스 (presser) | 반죽 누르기 |
-| 도구 | 뒤집개 (spatula) | 팬케이크 뒤집기 |
-| 도구 | 소스병 (source_bottle) | 소스 분출 |
-| 도구 | 가루통 (powder_bottle) | 가루 토핑 |
-| 거치대 | 도구 거치대 5종 | 각 도구 pick/return 위치 |
-| 조리 | 전기 그릴 / 핫플레이트 | 팬케이크 가열 면 |
-| 조리 | 접시 스택 | 접시 pick 위치 (원호 이동) |
-| 조리 | 반죽 디스펜서 | 반죽 pick 위치 |
-| 소모품 | 팬케이크 반죽, 블루베리맛 소스, 팝핑 캔디 가루 | 메뉴 재료 |
+요구사항 전체와 구현 추적표는 [요구사항 명세서](docs/01-requirements.md)에 있다.
 
 ---
 
-## 의존성
+## 3. 시스템 구성
 
-### Python 패키지 — `requirements.txt`
+```mermaid
+flowchart TB
+    subgraph WEB["UI 단말 — 브라우저"]
+        K["고객 키오스크<br/>user_interface.html"]
+        A["관리자 대시보드<br/>index.html"]
+    end
+
+    FB[("Firebase Realtime Database<br/>robot_status · robot_commands")]
+
+    subgraph PC["제어 PC — Ubuntu 22.04 / ROS 2 Humble"]
+        subgraph BE["robot_backend.py"]
+            direction LR
+            TN["태스크 노드<br/>공정 실행"]
+            CN["제어 노드<br/>일시정지 · 복구 · 상태 감시"]
+        end
+        subgraph PKG["cobot1 패키지"]
+            direction LR
+            MG["managers<br/>순서 · 도구"]
+            TK["tasks<br/>단계별 동작"]
+            HP["helpers<br/>모션 · 그리퍼 · 좌표"]
+            MG --> TK --> HP
+        end
+        DRV["dsr_bringup2 드라이버"]
+    end
+
+    ROBOT["Doosan M0609 + 그리퍼"]
+
+    K -->|"주문"| FB
+    A -->|"주문 · 제어 명령"| FB
+    FB -->|"상태"| K
+    FB -->|"상태"| A
+    BE -->|"명령 수신 · 상태 갱신"| FB
+    TN --> PKG
+    HP --> DRV
+    CN --> DRV
+    DRV --> ROBOT
+```
+
+브라우저와 로봇 사이에 직접 연결은 없다. 화면은 Firebase에 명령을 쓰고 상태를 읽을 뿐이므로, UI 단말에는 브라우저만 있으면 된다.
+
+| 계층 | 위치 | 책임 |
+|------|------|------|
+| 표현 | [`backend/*.html`](backend/) | 주문 입력, 상태 표시, 관리자 명령 |
+| 연동 | [`backend/robot_backend.py`](backend/robot_backend.py) | Firebase ↔ 로봇, 정지 감지와 복구 |
+| 조율 | [`cobot1/managers/`](cobot1/managers/) | 단계 순서, 도구 교환 |
+| 작업 | [`cobot1/tasks/`](cobot1/tasks/) | 도구를 든 상태에서의 한 단계 동작 |
+| 장치 추상화 | [`cobot1/helpers/`](cobot1/helpers/) | 모션·그리퍼 호출, 일시정지 대기, 재시도, 좌표 |
+
+컴포넌트, ROS 2 인터페이스, 스레드 모델은 [아키텍처 설계서](docs/02-architecture.md)에 있다.
+
+---
+
+## 4. 공정 흐름
+
+```mermaid
+flowchart LR
+    S(["주문"]) --> P1["① 반죽 배치<br/>집게"]
+    P1 --> P2["② 프레스<br/>프레스 도구"]
+    P2 --> P3["③ 접시 세팅<br/>그리퍼"]
+    P3 --> P4["④ 뒤집기 · 플레이팅<br/>뒤집개"]
+    P4 --> P5["⑤ 소스<br/>소스병"]
+    P5 --> P6["⑥ 가루<br/>가루통"]
+    P6 --> E(["완료"])
+    P4 -.->|"소스 · 가루 미선택"| E
+```
+
+| 단계 | 도구 | 핵심 제어 | 사용 API |
+|:----:|------|-----------|----------|
+| ① 반죽 배치 | 집게 | 그리퍼 폭 전환(65 ↔ 50 mm)으로 집게 개폐 | `movel` |
+| ② 프레스 | 프레스 | 컴플라이언스 + 목표 힘 150 N, 누른 뒤 도구 털기 | `task_compliance_ctrl` · `set_desired_force` · `move_periodic` |
+| ③ 접시 세팅 | 없음 | 원호 경로로 접시에 접근 | `movec` |
+| ④ 뒤집기 | 뒤집개 | 낮은 강성 + 20 N 밀착, 0.6초 고속 스윙, 스플라인 스윕, 힘 감지 반납 | `movel(time=)` · `movesx` · `amovel` · `get_tool_force` |
+| ⑤ 소스 | 소스병 | 그리퍼로 병을 조여 분출(40 → 20 mm), 나선 5회전 | `move_spiral` |
+| ⑥ 가루 | 가루통 | 통을 뒤집어 3축 동시 진동 5회 | `move_periodic` |
+
+각 단계는 **도구 pick → 핵심 동작 → 도구 return**으로 구성된다. 모션 하나하나의 순서와 좌표는 [공정 워크플로우 상세](docs/03-workflow.md)에 표로 정리했다.
+
+---
+
+## 5. 핵심 기술
+
+### 5.1 그리퍼 하나로 도구 다섯 개를 다룬다
+
+그리퍼는 컨트롤러 디지털 출력 세 개의 조합으로 여섯 가지 폭을 낸다. 이 폭이 도구를 쥐는 수단이자 도구를 **조작하는** 수단이다.
+
+| 프리셋 | 핀 (3, 2, 1) | 쓰임 |
+|--------|:------------:|------|
+| `grip_12mm` | OFF, ON, ON | 접시, 뒤집개 파지 |
+| `grip_20mm` | OFF, OFF, ON | 프레스 파지, **소스병 압착** |
+| `grip_40mm` | ON, OFF, ON | 소스병 파지 |
+| `grip_50mm` | ON, ON, OFF | **집게를 오므려 반죽 집기** |
+| `release_65mm` | OFF, ON, OFF | 집게·가루통 파지, 반죽 놓기 |
+| `release_90mm` | ON, OFF, OFF | 완전 개방 |
+
+집게는 65 mm로 쥐고 50 mm로 조이면 오므려진다. 소스병은 40 mm로 쥐고 20 mm로 조이면 소스가 나온다. 별도 구동기가 없다.
+[`ToolManager`](cobot1/managers/tool_manager.py)는 지금 든 도구를 기억해, 도구를 든 채 다른 도구를 집으려는 요청을 거부한다.
+
+→ [helpers: 그리퍼 프리셋](cobot1/helpers/README.md#13-그리퍼-프리셋) · [managers: ToolManager](cobot1/managers/README.md#toolmanager)
+
+### 5.2 힘으로 누르고, 힘으로 밀착한다
+
+| | 프레스 | 뒤집기 |
+|---|--------|--------|
+| 강성 `stx` | `[3000, 3000, 3000, 200, 200, 200]` | `[3000, 3000, 100, 100, 100, 100]` |
+| 목표 힘 | Z 150 N | Z 20 N |
+| 목적 | 단단히 버티며 반죽을 편다 | Z와 회전을 풀어 뒤집개 날이 그릴 면을 따라가게 한다 |
+
+같은 컴플라이언스 제어를 정반대로 쓴다. 프레스는 반죽 크기가 달라도 같은 힘으로 눌리게 하고, 뒤집기는 티칭 높이와 실제 그릴 높이의 차이를 흡수한다.
+
+→ [tasks: PressTask](cobot1/tasks/README.md#22-presstask--위치가-아니라-힘으로-누른다) · [tasks: FlipTask](cobot1/tasks/README.md#24-fliptask--네-가지-모션을-구간마다-골라-쓴다)
+
+### 5.3 걸리면 느끼고, 옮겨서 다시 꽂는다
+
+뒤집개는 뒤집기를 거치며 그리퍼 안에서 조금 밀린다. 티칭 좌표가 정확해도 거치대 홈에 걸린다.
+정밀도를 올리는 대신 **실패를 감지해 보정**하는 쪽을 택했다.
+
+```mermaid
+flowchart LR
+    A["거치대 위로 이동"] --> B["기준 힘 측정"]
+    B --> C["비동기 하강<br/>amovel"]
+    C --> D{"Fz 증가 > 7 N ?"}
+    D -->|"아니오: 바닥 도달"| E["그리퍼 열기 — 완료"]
+    D -->|"예: 걸림"| F["위로 복귀<br/>X −4 mm 보정"]
+    F -->|"최대 10회"| A
+```
+
+하강을 비동기로 시작해 놓고 0.1초마다 힘을 읽는 것이 요점이다. 동기 호출은 끝날 때까지 돌아오지 않아 도중에 힘을 볼 수 없다.
+
+→ [공정 워크플로우 5.3: 뒤집개 return](docs/03-workflow.md#53-뒤집개-return--힘-감지-재시도)
+
+### 5.4 멈춘 자리에서 이어 간다
+
+```mermaid
+sequenceDiagram
+    participant R as 로봇 컨트롤러
+    participant B as 백엔드
+    participant U as 관리자 대시보드
+    participant T as 태스크 스레드
+
+    Note over R: 충돌 감지 → 보호정지
+    B->>R: 상태 폴링 (0.1초)
+    R-->>B: 상태 5
+    B->>R: 그리퍼 출력 재적용
+    B-->>U: 충돌 알림
+    U-->>B: 충돌 해제 및 재개
+    B->>R: ① DrlStop — 남은 모션 호출 해제
+    B->>R: ② SetRobotControl — 보호정지 리셋
+    B->>R: ③ 모드 재설정 + 그리퍼 복원
+    B->>R: ④ MoveResume
+    B-->>T: 정지 이벤트 해제
+    T->>R: 끊긴 모션을 같은 목표로 다시 실행
+```
+
+복구를 떠받치는 장치는 네 가지다.
+
+| 장치 | 하는 일 | 위치 |
+|------|---------|------|
+| 상태 폴링 | 보호정지·비상정지·서보 OFF를 0.1초 간격으로 감지 | `robot_backend.py` |
+| 그리퍼 복원 | 마지막 프리셋을 기억해 두었다가 정지 즉시 다시 출력. 도구를 떨어뜨리지 않는다 | `IOManager` + `robot_backend.py` |
+| 모션 재시도 | 모든 래퍼 모션이 끝난 뒤 "중단이었는가"를 확인하고, 그랬다면 같은 목표로 다시 간다 | `IOManager.move_*_safe()` |
+| Tool/TCP 재검증 | 복구 후 첫 모션 전에 설정을 다시 확인한다. 틀리면 움직이지 않는다 | `IOManager._ensure_tool_tcp()` |
+
+→ [안전·복구 설계서](docs/04-safety-recovery.md)
+
+### 5.5 모션 중에도 명령이 들어간다
+
+로봇 모션은 블로킹 호출이다. 그 호출이 노드를 붙잡고 있는 동안 같은 노드로 일시정지를 보내면 executor가 충돌한다.
+백엔드는 노드를 **호출 스레드 기준으로** 둘로 나눴다.
+
+| 노드 | spin하는 곳 | 용도 |
+|------|-------------|------|
+| 태스크 노드 `robot_backend` | 태스크 스레드 (모션 호출 내부) | 모션, 그리퍼 |
+| 제어 노드 `robot_control` | 전용 스레드 (상시) | 일시정지, 재개, 상태 조회, 복구, 그리퍼 복원 |
+
+→ [아키텍처 설계서 5절: 스레드 모델](docs/02-architecture.md#5-실행-구조--robot_backendpy의-스레드-모델)
+
+### 5.6 상태는 한 방향으로만 흐른다
+
+```
+UI  ──push──▶  robot_commands  ──읽고 삭제──▶  백엔드
+UI  ◀──구독──  robot_status    ◀──────쓰기───  백엔드
+```
+
+화면의 버튼은 "눌렀다"는 사실이 아니라 백엔드가 올린 상태로 바뀐다. 화면을 몇 개 띄워도 같은 것을 본다.
+
+→ [backend: Firebase 데이터 규약](backend/README.md#1-firebase-데이터-규약)
+
+---
+
+## 6. 설계 결정
+
+| # | 결정 | 다른 선택지 | 근거 |
+|:-:|------|-----------|------|
+| 1 | 단일 노드 + 클래스 구조 | 기능별 노드 분리 | 로봇 팔이 하나라 공정이 순차적이다. 병렬성으로 얻을 것이 없고, 도구 상태를 공유해야 한다 |
+| 2 | 태스크 노드와 제어 노드 분리 | 노드 하나로 모든 호출 | 모션이 블로킹 중일 때도 제어 명령이 나가야 한다 |
+| 3 | 로봇 상태를 서비스 폴링으로 읽는다 | 상태 토픽 구독 | 사용 환경에서 상태 토픽이 발행되지 않았다 |
+| 4 | 그리퍼를 서비스 클라이언트로 직접 제어 | `DSR_ROBOT2`의 I/O API | API 쪽 문제를 피하고, 제어 노드에서도 같은 서비스를 쓸 수 있다 |
+| 5 | 좌표를 함수 안에서 만든다 | 모듈 상수 | `posx()`는 노드가 지정된 뒤에만 쓸 수 있다 |
+| 6 | UI와 백엔드 사이에 Firebase | 브라우저와 제어 PC의 직접 통신 | UI 단말에 설치가 필요 없고 네트워크 구성에 묶이지 않는다 |
+
+각 결정의 배경과 대가는 [아키텍처 설계서 6절](docs/02-architecture.md#6-주요-설계-결정)에 있다.
+
+---
+
+## 7. 빠른 시작
 
 ```bash
-pip install -r requirements.txt
-```
-
-| 패키지 | 용도 |
-|--------|------|
-| `firebase-admin` (>=6.0.0) | `robot_backend.py` Firebase Realtime DB 연동 |
-
-### ROS2 / 로봇 드라이버 (apt 또는 소스 빌드)
-
-| 패키지 | 비고 |
-|--------|------|
-| `ros-humble-desktop` | ROS2 Humble 기본 패키지 (rclpy, std_msgs, std_srvs 포함) |
-| `doosan-robot2` | `dsr_bringup2`, `dsr_msgs2`, `DR_init` 모듈 제공 (소스 빌드) |
-
-### 프론트엔드 (별도 설치 불필요)
-
-| 라이브러리 | 로드 방식 |
-|-----------|----------|
-| Firebase JS SDK | HTML 내 CDN |
-| Web Speech API | 브라우저 내장 (Chrome 권장) |
-
-### Firebase 서비스 계정 키
-
-`backend/rokey-*.json` 파일을 사용합니다 (저장소에는 포함되지 않음 — 별도 발급 필요).
-
----
-
-## 프로젝트 구조
-
-```
-cobot_ws/
-├── src/cobot1/                              # ROS2 Python 패키지
-│   ├── setup.py                             # 패키지 설정 (entry_points)
-│   ├── package.xml                          # ROS2 패키지 메타데이터
-│   └── cobot1/
-│       ├── helpers/                         # 공통 헬퍼 모듈
-│       │   ├── io_manager.py               # 로봇 모션 + 그리퍼 IO 통합 래퍼
-│       │   └── pose_manager.py             # 좌표 상수 중앙 관리
-│       │
-│       ├── managers/                        # 매니저 노드
-│       │   ├── task_manager_node.py         # 워크플로우 총괄 ROS2 노드
-│       │   ├── run_single_task.py           # 개별 태스크 실행기
-│       │   ├── tool_manager.py              # 도구 pick/return 전략
-│       │   └── object_manager.py            # 물체(접시) pick & place
-│       │
-│       ├── tasks/                           # 태스크 코어 로직
-│       │   ├── dough_task.py                # 반죽 배치
-│       │   ├── press_task.py                # 프레스 누르기
-│       │   ├── flip_task.py                 # 뒤집개 뒤집기
-│       │   ├── plate_setting_task.py        # 접시 세팅
-│       │   ├── source_task.py               # 소스 뿌리기
-│       │   └── powder_task.py               # 가루 뿌리기
-│       │
-│       ├── requirement/                     # 설계 요구사항 문서
-│       └── *_test.py                        # 레거시 개별 테스트 (하위 호환)
-│
-├── backend/                                 # 웹 UI + Firebase 백엔드
-│   ├── robot_backend.py                     # Firebase 연동 + ROS2 제어 서버
-│   ├── index.html                           # 관리자 대시보드
-│   ├── index.css                            # 관리자 대시보드 스타일
-│   ├── user_interface.html                  # 고객 키오스크 UI
-│   ├── user_interface.css                   # 키오스크 UI 스타일
-│   └── rokey-*.json                         # Firebase 서비스 계정 키
-│
-├── build/                                   # colcon 빌드 산출물
-├── install/                                 # colcon 설치 산출물
-└── PROJECT_MANUAL.md                        # 프로젝트 실행 매뉴얼
-```
-
----
-
-## 아키텍처
-
-### 노드 아키텍처 설계 근거: 단일 노드 방식을 선택한 이유
-
-ROS2 노드 아키텍처는 크게 두 가지 방식이 있습니다:
-
-| | 단일 노드 (본 프로젝트) | 멀티 노드 |
-|---|---|---|
-| 구조 | 노드 1개, 기능은 Python 클래스/메서드로 구현 | 기능마다 독립 노드, 노드 간 ROS2 서비스/토픽 통신 |
-| 통신 | 같은 프로세스 내 메서드 호출 (오버헤드 없음) | ROS2 서비스 요청/응답 (직렬화/역직렬화 오버헤드) |
-| 장점 | 단순, 디버깅 쉬움, 상태 공유 용이 | 병렬 처리, 독립 실행/재시작, 분산 배치 가능 |
-
-**본 프로젝트에서 단일 노드 방식을 선택한 이유:**
-
-1. **순차 공정 특성**: 팬케이크 공정은 반드시 순서대로 실행해야 합니다 (반죽 → 프레스 → 접시 → 뒤집기 → 소스 → 가루). 병렬 실행이 불가능하므로 멀티 노드의 장점(병렬 처리)을 활용할 수 없습니다.
-2. **도구 상태 공유**: `ToolManager`가 현재 들고 있는 도구를 추적하며 충돌을 방지합니다. 멀티 노드에서는 이 상태를 노드 간에 동기화해야 하는 복잡성이 추가됩니다.
-3. **IOManager 공유**: 모든 태스크가 동일한 `IOManager` 인스턴스를 공유하여 ROS2 서비스 클라이언트를 재사용합니다.
-4. **단순성**: 디버깅이 쉽고, 상태 추적이 명확하며, 노드 간 통신 오류 가능성이 없습니다.
-
-```
-본 프로젝트 구조 (단일 노드):
-
-TaskManagerNode (ROS2 노드 1개)
-  ├── ToolManager.pick_tool('tongs')              # 메서드 호출
-  ├── DoughTask.place_dough_with_tongs()          # 메서드 호출
-  ├── ToolManager.return_tool('tongs')            # 메서드 호출
-  ├── ToolManager.pick_tool('presser')            # 메서드 호출
-  ├── PressTask.press_dough()                     # 메서드 호출
-  ├── ...                                         # (순차 실행)
-  └── PowderTask.sprinkle_powder()                # 메서드 호출
-```
-
-> `robot_backend.py`에서만 **태스크 노드 + 제어 노드 = 2개**를 사용합니다.
-> 이는 태스크 기능 분리가 아니라 `spin_until_future_complete` 중첩 호출 시 발생하는 executor 충돌을 방지하기 위한 구조입니다.
-
-### 시스템 전체 구조
-
-```
-┌────────────────────────────────────────────────────────────────┐
-│  웹 브라우저                                                    │
-│  ┌──────────────────┐  ┌────────────────────────┐              │
-│  │ index.html       │  │ user_interface.html     │              │
-│  │ (관리자 대시보드) │  │ (고객 키오스크 UI)      │              │
-│  │ + index.css      │  │ + user_interface.css    │              │
-│  └────────┬─────────┘  └──────────┬─────────────┘              │
-│           │  Firebase Realtime DB  │                            │
-│           └──────────┬─────────────┘                            │
-│                      ▼                                          │
-│  ┌─────────────────────────────────────────┐                   │
-│  │ robot_backend.py                        │                   │
-│  │ ├── 태스크 노드 (robot_backend)         │                   │
-│  │ │   ├── IOManager (모션+그리퍼)         │                   │
-│  │ │   ├── ToolManager (도구 관리)         │                   │
-│  │ │   └── *Task (6종 태스크)              │                   │
-│  │ └── 제어 노드 (robot_control)           │                   │
-│  │     ├── MovePause / MoveResume          │                   │
-│  │     ├── MoveStop / DrlStop              │                   │
-│  │     ├── SetRobotMode / SetRobotControl  │                   │
-│  │     ├── SetCtrlBoxDigitalOutput (복원)  │                   │
-│  │     └── GetRobotState 폴링 (0.5초)     │                   │
-│  └────────────────┬────────────────────────┘                   │
-│                   │ ROS2 서비스/토픽                             │
-│                   ▼                                             │
-│  ┌─────────────────────────────────────────┐                   │
-│  │ Doosan 드라이버 (dsr_bringup2)          │                   │
-│  │ └── 로봇 컨트롤러 (M0609)              │                   │
-│  └─────────────────────────────────────────┘                   │
-└────────────────────────────────────────────────────────────────┘
-```
-
-### 모듈 의존 관계
-
-```
-task_manager_node / run_single_task / robot_backend
-  │
-  ├── ToolManager ──────────┐
-  ├── ObjectManager         │
-  ├── DoughTask             ├──→ IOManager ──→ ROS2 서비스 (DSR_ROBOT2)
-  ├── PressTask             │       ├──→ 그리퍼 프리셋 (디지털 출력)
-  ├── FlipTask              │       ├──→ Tool/TCP 자동 검증
-  ├── SourceTask            │       └──→ 그리퍼 복원 (_last_gripper_preset)
-  └── PowderTask ───────────┘
-                                └──→ pose_manager (좌표 딕셔너리)
-```
-
----
-
-## 핵심 모듈 상세 설명
-
-### helpers/io_manager.py — 로봇 I/O 통합 래퍼
-
-모든 로봇 제어를 단일 인터페이스로 추상화합니다.
-
-```python
-class IOManager:
-    # ROS2 서비스 클라이언트
-    # - SetCtrlBoxDigitalOutput: 그리퍼 핀 제어
-    # - GetCtrlBoxDigitalInput: 입력 신호 읽기
-    # - CheckForceCondition: 힘/토크 센서 조회
-
-    # 그리퍼 제어 (6종 프리셋)
-    def gripper_open(size='90mm')     # release_65mm / release_90mm
-    def gripper_close(size='20mm')    # grip_20mm / grip_12mm / grip_40mm / grip_50mm
-    def restore_gripper()             # 안전정지/비상정지 후 마지막 프리셋 재적용
-
-    # 로봇 모션
-    def move_joint_safe(pos, vel, acc, ...)    # 관절 공간 이동 (movej 래퍼)
-    def move_line_safe(pos, vel, acc, ...)     # 카테시안 직선 이동 (movel 래퍼)
-    def move_circle_safe(via, to, vel, ...)    # 원호 이동 (movec 래퍼)
-    def move_spline_safe(pos_list, vel, ...)   # 스플라인 곡선 이동 (movesx 래퍼)
-
-    # Tool/TCP 검증 (세션당 1회, 모드 전환 시 자동 재설정)
-    def _ensure_tool_tcp()             # 매 모션 전 자동 호출
-    def invalidate_tool_tcp()          # 안전정지/비상정지 복구 후 리셋
-
-    # 초기화
-    def set_tool_tcp()                 # Tool Weight + GripperDA_v1 설정
-    def set_robot_mode_autonomous()    # MANUAL → set_tool/tcp → AUTONOMOUS 전환
-```
-
-**그리퍼 프리셋** — 디지털 출력 핀 3, 2, 1의 ON/OFF 조합:
-
-| 프리셋 | 크기 | 핀 (3,2,1) | 용도 |
-|--------|------|-----------|------|
-| `grip_20mm` | 20mm | OFF,OFF,ON | 프레스 pick, 소스 분출 |
-| `grip_12mm` | 12mm | OFF,ON,ON | 접시 pick, 뒤집개 pick |
-| `grip_40mm` | 40mm | ON,OFF,ON | 소스병 pick |
-| `grip_50mm` | 50mm | ON,ON,OFF | 반죽 그립 |
-| `release_65mm` | 65mm | OFF,ON,OFF | 도구 반납, 가루통 pick |
-| `release_90mm` | 90mm | ON,OFF,OFF | 초기화, 소스병/가루통 반납 |
-
-### helpers/pose_manager.py — 좌표 중앙 관리
-
-모든 카테시안/관절 좌표를 도구별·작업별 딕셔너리로 통합 관리합니다.
-
-```python
-ROBOT_CONFIG = {
-    'robot_id': 'dsr01', 'robot_model': 'm0609',
-    'robot_tool': 'Tool Weight', 'robot_tcp': 'GripperDA_v1'
-}
-
-JOINT_POSES = {
-    'ready':             [0, 0, 90, 0, 90, 0],        # 홈 포지션
-    'source_bottle1':    [-15, 41, 59, 86, -70, 9],    # 소스병 접근
-    'source_bottle2':    [-15, 46, 68, 81, -71, 24],    # 소스병 접근 2
-    'powder_bottle_lift':[-19, 21, 85, -96, 64, 18],   # 가루통 들기
-    'powder_bottle_pick':[-19, 29, 96, -104, 68, 38],  # 가루통 집기
-}
-
-def get_poses() -> dict:
-    """6개 카테고리의 posx() 좌표 반환 (dough, press, plate, spatula, source, powder)"""
-```
-
-| 카테고리 | 좌표 수 | 용도 |
-|---------|--------|------|
-| `dough` | 6개 | 반죽 pick/place, 집게 접근 |
-| `press` | 7개 | 프레스 도구 접근, 반죽 위/아래, 도구 반납 |
-| `plate` | 6개 | 접시 스택 접근(원호), 서빙 위치 |
-| `spatula` | 17개 | 뒤집개 접근, 하강 3단계, 그릴, 스윙 3단계, 스윕 4단계, 접시 이동, 반납 경로 |
-| `source` | 4개 | 소스병 위치, 접시 위 분출 자세 |
-| `powder` | 4개 | 가루통 들기, 접시 위 뒤집기 자세 |
-
----
-
-### managers/tool_manager.py — 도구 자동 교환
-
-5가지 도구의 pick/return 모션 시퀀스를 구현합니다.
-
-```python
-class ToolManager:
-    def pick_tool(tool_name: str) -> bool    # 도구 집기 (충돌 방지: 이미 들고 있으면 거부)
-    def return_tool(tool_name: str) -> bool  # 도구 반납 (불일치 감지)
-```
-
-| 도구 | pick 전략 | return 전략 |
-|------|----------|------------|
-| `tongs` (집게) | 90mm open → ready → 접근 → 65mm open | 역순 이동 → 90mm open |
-| `presser` (프레스) | 65mm open → 접근 → 20mm grip | 접근 → 65mm open |
-| `spatula` (뒤집개) | 65mm open → 접근 → 12mm grip | **힘 감지 반복 알고리즘** (7N 임계값, x축 -4mm씩 조정, 최대 10회) |
-| `source_bottle` (소스병) | 90mm open → 관절 이동 → 40mm grip | plate → bottle → 90mm open → ready |
-| `powder_bottle` (가루통) | 90mm open → 관절 이동 → 65mm open (거치대에서 들기) | bottle 위치 → 90mm open → ready |
-
-**뒤집개 반납 — 힘 감지 반복 알고리즘:**
-```
-for attempt in range(10):
-    1. 현재 x_adjust 적용된 위치로 이동
-    2. 기준 힘(base_fz) 측정
-    3. 비동기 하강(amovel) 시작
-    4. 하강 중 힘 모니터링:
-       - 힘 증가량 > 7N → 장애물 감지 → 위로 복귀 → x_adjust -= 4mm
-       - 바닥 도달(힘 증가 없음) → 릴리스 → 성공
-```
-
----
-
-### managers/task_manager_node.py — 워크플로우 오케스트레이션
-
-6단계 공정을 순차 실행하는 ROS2 노드입니다.
-
-```python
-class TaskManagerNode(Node):
-    # ROS2 인터페이스
-    # - 토픽 퍼블리셔: /dsr01/workflow_status (String)
-    # - 서비스 서버: /dsr01/start_workflow (std_srvs/Trigger)
-
-    # 파라미터
-    # - source: 'none' | 'source1' | 'source2'
-    # - powder: 'none' | 'powder1' | 'powder2'
-
-    # 상태 머신: IDLE → RUNNING → COMPLETED | ERROR
-```
-
-### managers/run_single_task.py — 개별 태스크 실행기
-
-```python
-TASK_MAP = {
-    'dough':   ('tongs',         '집게로 반죽 배치'),
-    'press':   ('presser',       '프레스로 반죽 누르기'),
-    'plate':   (None,            '접시 배치'),           # 도구 불필요
-    'spatula': ('spatula',       '뒤집개로 뒤집기'),
-    'source':  ('source_bottle', '소스 뿌리기'),
-    'powder':  ('powder_bottle', '가루 뿌리기'),
-}
-# 실행: ros2 run cobot1 run_task --ros-args -p task:=press
-```
-
----
-
-### tasks/ — 6종 태스크 코어 로직
-
-모든 태스크는 동일한 패턴을 따릅니다:
-```python
-class XxxTask:
-    def __init__(self, node: Node, io: IOManager = None)
-    def _get_io(self) -> IOManager     # lazy 초기화
-    def 핵심_메서드(self) -> bool       # 태스크 수행, 성공 시 True
-```
-
-| 태스크 | 메서드 | 핵심 동작 | 사용 API |
-|--------|--------|----------|---------|
-| `DoughTask` | `place_dough_with_tongs()` | 반죽 위치 이동 → grip_50mm → 그릴 배치 → release_65mm | `movel` |
-| `PressTask` | `press_dough()` | 컴플라이언스 모드 → -150N 힘 제어 하강 → 도구 털기 | `task_compliance_ctrl`, `set_desired_force`, `move_periodic` |
-| `FlipTask` | `flip_item_with_spatula()` | 컴플라이언스+20N → 3단계 하강 → 스윙(time=0.6) → 스윕(movel+movesx 스플라인) → 접시 이동 | `task_compliance_ctrl`, `set_desired_force`, `movel(time=)`, `movesx` |
-| `PlateSettingTask` | `pick_and_place_plate()` | 원호 이동으로 접시 pick → grip_12mm → 서빙 위치 place | `movec` |
-| `SourceTask` | `dispense_source()` | 접시 위 이동 → grip_20mm(분출) → 나선 패턴 5회전 | `move_spiral` |
-| `PowderTask` | `sprinkle_powder()` | 접시 위 이동 → B축 뒤집기 → move_periodic 진동 5회 (Y/Z/Rx축) | `move_periodic` |
-
----
-
-### backend/robot_backend.py — Firebase + ROS2 통합 서버
-
-#### 듀얼 노드 구조
-
-```
-┌──────────────────────────┐  ┌──────────────────────────────┐
-│ 태스크 노드               │  │ 제어 노드                     │
-│ (robot_backend)           │  │ (robot_control)               │
-│                           │  │ [전용 spin 스레드]             │
-│ - IOManager               │  │                               │
-│ - ToolManager             │  │ - MovePause / MoveResume      │
-│ - 6종 Task 모듈           │  │ - MoveStop / DrlStop          │
-│ - 태스크 스레드 실행       │  │ - SetRobotMode                │
-│                           │  │ - SetRobotControl             │
-│                           │  │ - SetCtrlBoxDigitalOutput     │
-│                           │  │ - GetRobotState (0.5초 폴링)  │
-└──────────────────────────┘  └──────────────────────────────┘
-```
-
-> 두 노드를 분리한 이유: 같은 노드에서 `spin_until_future_complete`를 중첩 호출하면 executor 충돌이 발생하므로, 태스크 실행과 제어 명령을 독립 노드로 분리합니다.
-> 제어 노드는 `SingleThreadedExecutor`로 전용 스레드에서 spin하며, 서비스 호출은 `call_async` + 폴링 대기 방식을 사용합니다.
-
-#### 스레딩 모델
-
-- **메인 스레드**: Firebase 명령 큐 폴링 (0.1초 간격) + 제어 명령 처리
-- **태스크 스레드**: 시작 요청 시 데몬 스레드로 6단계 워크플로우 실행
-- **제어 노드 spin 스레드**: `SingleThreadedExecutor`로 제어 노드 전용 spin
-- **상태 폴링 스레드**: `GetRobotState` 서비스 0.5초 주기 호출 → 안전정지/비상정지 감지
-- **일시정지 메커니즘**: `threading.Event` 기반 (`pause_event`, `collide_event`, `safety_stop_event`, `emergency_stop_event`)
-
-#### Firebase 데이터 구조
-
-```
-Firebase Realtime DB
-├── robot_status/
-│   ├── is_running, is_paused, is_collided      (bool)
-│   ├── is_safety_stopped, is_emergency_stopped  (bool)
-│   ├── status_text         (string)  ← 현재 단계 표시
-│   ├── selected_source     (string)
-│   ├── selected_powder     (string)
-│   └── last_update_timestamp(float)
-│
-└── robot_commands/
-    ├── start_requests/     (push queue)
-    │   └── {id}: { source, powder, requested_at }
-    └── control_requests/   (push queue)
-        └── {id}: { command, requested_at }
-```
-
-#### 안전 시스템
-
-**GetRobotState 서비스 폴링 기반 자동 감지 (0.5초 주기):**
-
-| 상태 코드 | 상수 | LED | 감지 동작 |
-|----------|------|-----|----------|
-| 5, 10 | SAFE_STOP / SAFE_STOP2 | 노란색 | `safety_stop_event` + `collide_event` 설정, 그리퍼 즉시 복원 |
-| 6, 7 | EMERGENCY_STOP | 빨간색 | `emergency_stop_event` 설정, 그리퍼 즉시 복원 |
-| 3, 11 | SAFE_OFF / SAFE_OFF2 | 빨간색 | `safety_stop_event` 설정, 그리퍼 즉시 복원 |
-| 1 | STANDBY | 흰색 | 모든 이벤트 자동 클리어 |
-
-**안전정지(노란불) 해제 — 4단계 절차:**
-```
-[1/4] DrlStop(QSTOP_STO)         # 드라이버 블로킹된 모션 호출 해제
-  ↓ 3초 대기
-[2/4] SetRobotControl(2)          # CONTROL_RESET_SAFE_STOP → STANDBY 전이
-  ↓ 3초 대기
-[3/4] _reinitialize_robot()       # MANUAL → set_tool/tcp → AUTONOMOUS + 그리퍼 복원
-  ↓
-[4/4] MoveResume()                # 모션 재개
-```
-
-**비상정지(빨간불) 해제 — 4단계 절차:**
-```
-[사람] 비상정지 버튼 시계 방향으로 돌려 물리 해제
-  ↓ 상태: 6(E-STOP) → 3(SAFE_OFF)
-[1/4] DrlStop(QSTOP_STO)         # 드라이버 블로킹 해제
-  ↓ 1초 대기
-[2/4] SetRobotControl(3)          # 서보 ON (SAFE_OFF → STANDBY)
-  ↓ 3초 대기 (브레이크 해제)
-[3/4] _reinitialize_robot()       # Tool/TCP 재설정 + AUTONOMOUS 모드 + 그리퍼 복원
-  ↓
-[4/4] MoveResume()                # 모션 재개
-```
-
-**충돌(보호정지) 해제 — resume_collision 명령:**
-```
-실제 충돌(state 5/10) 감지 시:
-  [1/4] DrlStop → [2/4] SetRobotControl(2) → [3/4] 재초기화 → [4/4] MoveResume
-시뮬레이션 충돌 시:
-  MoveResume만 호출
-```
-
-**그리퍼 복원 메커니즘:**
-- `IOManager._last_gripper_preset`: 마지막 적용된 그리퍼 프리셋을 클래스 레벨에서 추적
-- 안전정지/비상정지 감지 즉시 `_restore_gripper()` 호출 (디지털 출력 리셋 방지)
-- 복원은 제어 노드의 디지털 출력 클라이언트 경유 (executor 충돌 방지)
-
----
-
-### backend/index.html — 관리자 대시보드
-
-실시간 로봇 상태 모니터링 및 제어 인터페이스.
-
-| 버튼 | Firebase 명령 | ROS2 동작 |
-|------|-------------|------------|
-| 시작 | `start_requests` push | 태스크 스레드 시작 |
-| 일시 정지 | `pause` | `move_pause` |
-| 재개 | `resume` | `move_resume` |
-| 안전정지 해제 | `release_safety_stop` | 4단계 절차 (DrlStop → Reset → Reinit → Resume) |
-| 비상정지 해제 | `release_emergency_stop` | 4단계 절차 (DrlStop → ServoOn → Reinit → Resume) |
-| 충돌 해제 및 재개 | `resume_collision` | 충돌 유형별 복구 |
-
-**UI 요소:**
-- 소스 선택: 선택없음 / 블루베리맛 소스
-- 가루 선택: 선택없음 / 팝핑 캔디 가루
-- 안전정지(노란불) / 비상정지(빨간불) 인디케이터 라이트
-- 충돌/안전정지/비상정지 팝업 모달
-
-### backend/user_interface.html — 고객 키오스크 UI
-
-팬케이크 요정 테마의 고객 대면 인터페이스.
-
-- **홈 화면**: 팬케이크 요정 일러스트 + 주문 방식 선택 (먹고가기/포장하기)
-- **토핑 선택**: 시럽(블루베리맛 소스) + 마법 가루(팝핑 캔디 가루) 라디오 버튼
-- **진행 화면**: 실시간 공정 애니메이션 (반죽 → 프레스 → 뒤집기 → 접시 이동 → 소스/가루)
-- **완성 모달**: 30초 카운트다운 후 자동 홈 복귀
-- **TTS 음성 안내**: Web Speech API 기반, 단계별 한국어 안내 음성 재생
-- **안전 이벤트 연동**: 충돌/안전정지/비상정지 감지 시 에러 모달 표시 + 애니메이션 정지
-- Firebase `status_text` 동기화로 단계별 애니메이션 자동 전환
-- 관리자 페이지 링크 버튼 (index.html)
-
----
-
-## 워크플로우 상세
-
-```
-┌───────────────────────────────────────────────────────────────────┐
-│ 1/6  반죽 배치                                                    │
-│      ToolManager.pick_tool('tongs')                              │
-│      → DoughTask.place_dough_with_tongs()                        │
-│      → ToolManager.return_tool('tongs')                          │
-│      사용 API: movej, movel, gripper (50mm grip, 65mm release)   │
-├───────────────────────────────────────────────────────────────────┤
-│ 2/6  프레스 누르기                                                │
-│      ToolManager.pick_tool('presser')                            │
-│      → PressTask.press_dough()                                   │
-│      → ToolManager.return_tool('presser')                        │
-│      사용 API: task_compliance_ctrl, set_desired_force(-150N),    │
-│              move_periodic (도구 털기)                            │
-├───────────────────────────────────────────────────────────────────┤
-│ 3/6  접시 세팅                                                    │
-│      ObjectManager.pick_and_place_plate()                        │
-│      사용 API: movec (원호 이동), movel                           │
-│      도구 불필요 — 그리퍼로 직접 접시 pick & place                 │
-├───────────────────────────────────────────────────────────────────┤
-│ 4/6  뒤집기                                                      │
-│      ToolManager.pick_tool('spatula')                            │
-│      → FlipTask.flip_item_with_spatula()                         │
-│      → ToolManager.return_tool('spatula')                        │
-│      사용 API: task_compliance_ctrl, set_desired_force(20N),     │
-│              movel(time=0.6) 스윙, movesx 스플라인 스윕,          │
-│              힘 감지 반납                                         │
-├───────────────────────────────────────────────────────────────────┤
-│ 5/6  소스 뿌리기 (선택)                                           │
-│      ToolManager.pick_tool('source_bottle')                      │
-│      → SourceTask.dispense_source()                              │
-│      → ToolManager.return_tool('source_bottle')                  │
-│      사용 API: move_spiral (5회전, 30mm 반경), grip_20mm 분출     │
-├───────────────────────────────────────────────────────────────────┤
-│ 6/6  가루 뿌리기 (선택)                                           │
-│      ToolManager.pick_tool('powder_bottle')                      │
-│      → PowderTask.sprinkle_powder()                              │
-│      → ToolManager.return_tool('powder_bottle')                  │
-│      사용 API: move_periodic (Y/Z/Rx축 진동), B축 회전 뒤집기    │
-└───────────────────────────────────────────────────────────────────┘
-```
-
----
-
-## 빌드 및 실행
-
-### 빌드
-
-```bash
-cd ~/cobot_ws
-colcon build --packages-select cobot1
-source install/setup.bash
-```
-
-### 로봇 드라이버 실행 (항상 먼저)
-
-```bash
-# 시뮬레이션 (가상 로봇 + RViz)
+# 1. 워크스페이스에 드라이버와 이 저장소를 둔다
+mkdir -p ~/cobot_ws/src && cd ~/cobot_ws/src
+git clone -b humble https://github.com/doosan-robotics/doosan-robot2.git   # 설치는 공식 안내를 따른다
+git clone https://github.com/jinw00ch01/ROKEY7_FIRST_PROJECT.git cobot1
+
+# 2. 의존성과 빌드
+pip install -r cobot1/requirements.txt
+cd ~/cobot_ws && colcon build --packages-select cobot1 && source install/setup.bash
+
+# 3. 드라이버 (가상 로봇)
 ros2 launch dsr_bringup2 dsr_bringup2_rviz.launch.py mode:=virtual host:=127.0.0.1 port:=12345 model:=m0609
-
-# 실제 로봇
-ros2 launch dsr_bringup2 dsr_bringup2_rviz.launch.py mode:=real host:=192.168.1.100 port:=12345 model:=m0609
 ```
 
-### 전체 공정 실행
+드라이버가 뜬 뒤, 새 터미널에서 목적에 맞는 방법을 고른다.
 
-```bash
-# 방법 1: ROS2 노드 직접 실행
-ros2 run cobot1 task_manager --ros-args -p source:=source1 -p powder:=powder1
+| 목적 | 명령 |
+|------|------|
+| 한 단계만 실행 | `ros2 run cobot1 run_task --ros-args -p task:=press` |
+| 전체 공정 (CLI) | `ros2 run cobot1 task_manager --ros-args -p source:=source1 -p powder:=powder1` |
+| 웹 UI로 운영 | `cd ~/cobot_ws/src/cobot1/backend && python3 robot_backend.py` → 브라우저에서 `user_interface.html` |
 
-# 방법 2: 웹 UI + Firebase 백엔드
-cd ~/cobot_ws/backend
-python3 robot_backend.py
-# → 브라우저에서 index.html 또는 user_interface.html 열기
+웹 UI로 운영하려면 Firebase 서비스 계정 키가 필요하다. 키 준비, 실제 로봇 연결, 2대 운영, 문제 해결은 [설치·운영 가이드](docs/05-operations.md)에 있다.
+
+---
+
+## 8. 검증 현황
+
+| 수준 | 수단 | 상태 |
+|------|------|------|
+| 단위 동작 | `run_task`로 단계별 단독 실행 | 수동 |
+| 통합 | `task_manager`로 전체 공정 | 수동 |
+| 시스템 | 웹 UI에서 주문부터 완료까지 | 수동 |
+| 예외 시나리오 | 일시정지, 실제 접촉, E-STOP 후 복구 | 수동 |
+| 코드 스타일 | `ament_flake8`, `ament_pep257` | 자동 — 현재 통과하지 못함 (248건, 175건) |
+| 로직 단위 테스트 | — | 없음 |
+
+실행에 영향을 주는 정적 분석 항목(구문 오류, 정의되지 않은 이름)은 0건이다.
+점검 시나리오 23건과 로봇 없이 자동화할 수 있는 범위는 [테스트·검증](docs/06-testing.md)에 정리했다.
+
+---
+
+## 9. 한계와 다음 단계
+
+코드를 다시 읽으며 확인한 결함과 제약을 숨기지 않고 적는다. 18건을 찾았고, 그중 웹 UI 결함 2건은 고쳤다. 남은 16건의 목록과 설명은 [회고 문서](docs/07-retrospective.md#3-알려진-이슈)에 있다.
+
+| 구분 | 내용 | 다음 단계 |
+|------|------|-----------|
+| 결함 | 키오스크 단계 문구가 백엔드 단계와 한 칸 어긋난다 (KI-03) | 문구 대응 정렬 |
+| 견고성 | 힘 제어·주기·나선 모션과 시간 지정 이동은 중단 후 재시도 대상이 아니다 (KI-10, KI-15) | 힘 제어 구간을 감싸는 래퍼 추가 |
+| 견고성 | 도구 pick / return의 실패가 위로 전달되지 않는다 (KI-09) | 실패를 예외로 올려 공정 중단 |
+| 보안 | 웹 UI에 인증이 없다 (KI-12) | Firebase Authentication, 명령 경로의 쓰기 제한 |
+| 품질 | 단위 테스트와 CI가 없다 (KI-13) | 순수 로직부터 pytest로 옮기고 CI 구성 |
+| 범위 | 모든 위치가 티칭 좌표다 | 비전 기반 위치 보정 |
+
+---
+
+## 10. 개발 이력
+
+| 단계 | 시기 | 내용 |
+|:----:|------|------|
+| 0 | ~ 04-20 | 공정 단계마다 독립 스크립트로 좌표와 동작을 잡았다 |
+| 1 | 04-20 | 스크립트를 `main.py`로 통합했다 |
+| 2 | 04-20 ~ 04-22 | Firebase 백엔드, 대시보드, 키오스크를 붙였다. 소스·가루 단계를 추가했다 |
+| 3 | 04-22 | `helpers` / `managers` / `tasks` 구조로 다시 짰다 |
+| 4 | 04-22 | 일시정지와 재개를 실제 로봇 동작에 적용했다 |
+| 5 | 04-23 ~ 04-24 | 상태 폴링, 4단계 복구, 그리퍼 복원, 모션 재시도를 넣었다 |
+| 6 | 04-28 | `cobot1` 패키지를 단독 저장소로 공개했다 |
+
+3단계의 리팩터링이 5단계를 가능하게 했다. 로봇 호출이 `IOManager` 한 곳에 모여 있었기 때문에, 일시정지 대기와 재시도를 그곳에만 넣어 전 공정에 적용할 수 있었다.
+
+개발 당시의 커밋 25건은 `personal-workspace` 브랜치에 있다. 단계별 근거, 기술적 난제 6건과 해결 과정, 기여 내역은 [개발 이력과 회고](docs/07-retrospective.md)에 정리했다.
+
+---
+
+## 11. 문서 지도
+
+### 주제별 문서
+
+| 문서 | 내용 |
+|------|------|
+| 📋 [01. 요구사항 명세서](docs/01-requirements.md) | 제품 정의, 유스케이스, 기능·비기능 요구사항, 구현 추적표 |
+| 🏗️ [02. 아키텍처 설계서](docs/02-architecture.md) | 계층 구조, 컴포넌트, ROS 2 인터페이스, 스레드 모델, 설계 결정 |
+| 🥞 [03. 공정 워크플로우 상세](docs/03-workflow.md) | 6단계의 모션 단위 순서표, 좌표, 제어 파라미터 |
+| 🛑 [04. 안전·복구 설계서](docs/04-safety-recovery.md) | 정지 감지, 4단계 복구 절차, 모션 재시도, 그리퍼 복원 |
+| 🔧 [05. 설치·운영 가이드](docs/05-operations.md) | 설치, Firebase 설정, 실행, 2대 운영, 좌표 수정, 문제 해결 |
+| ✅ [06. 테스트·검증](docs/06-testing.md) | 검증 전략, 시나리오, 자동화 현황 |
+| 📝 [07. 개발 이력과 회고](docs/07-retrospective.md) | 개발 단계, 기술적 난제, 알려진 이슈, 로드맵 |
+
+### 디렉토리별 상세 문서
+
+| 디렉토리 | 문서 | 내용 |
+|----------|------|------|
+| [`backend/`](backend/) | [백엔드 서버와 웹 UI](backend/README.md) | Firebase 데이터 규약, `robot_backend.py` 구조, 대시보드·키오스크 동작 |
+| [`cobot1/helpers/`](cobot1/helpers/) | [장치 추상화 계층](cobot1/helpers/README.md) | `IOManager`, 그리퍼 프리셋, 래퍼 모션, 좌표 체계 |
+| [`cobot1/managers/`](cobot1/managers/) | [조율 계층](cobot1/managers/README.md) | `ToolManager`, `ObjectManager`, `TaskManagerNode`, 단계 단독 실행 |
+| [`cobot1/tasks/`](cobot1/tasks/) | [작업 계층](cobot1/tasks/README.md) | 태스크 6종의 제어 기법과 선택 이유 |
+| [`cobot1/requirement/`](cobot1/requirement/) | [원본 요구사항 메모](cobot1/requirement/README.md) | 개발 중 작성한 메모와 대응 구현 |
+| [`script/`](script/) | [보조 도구](script/README.md) | 로봇 모니터 GUI |
+
+읽는 순서와 용어 정리는 [문서 인덱스](docs/README.md)에 있다.
+
+---
+
+## 12. 저장소 구조
+
 ```
-
-### 개별 태스크 테스트
-
-```bash
-ros2 run cobot1 run_task --ros-args -p task:=dough    # 반죽 집기
-ros2 run cobot1 run_task --ros-args -p task:=press    # 프레스
-ros2 run cobot1 run_task --ros-args -p task:=plate    # 접시 세팅
-ros2 run cobot1 run_task --ros-args -p task:=spatula  # 뒤집개
-ros2 run cobot1 run_task --ros-args -p task:=source   # 소스
-ros2 run cobot1 run_task --ros-args -p task:=powder   # 가루
+cobot1/                              ← 저장소 루트 = ROS 2 패키지
+├── README.md                        이 문서
+├── docs/                            주제별 기술 문서 (01 ~ 07)
+│
+├── cobot1/                          파이썬 패키지
+│   ├── helpers/
+│   │   ├── io_manager.py            모션·그리퍼·센서 래퍼, 일시정지 대기, 재시도
+│   │   └── pose_manager.py          로봇 설정, 관절 좌표 5개, 작업 좌표 47개
+│   ├── managers/
+│   │   ├── task_manager_node.py     전체 공정 실행 노드
+│   │   ├── run_single_task.py       단계 단독 실행
+│   │   ├── tool_manager.py          도구 5종 pick / return
+│   │   └── object_manager.py        접시 pick & place
+│   ├── tasks/
+│   │   ├── dough_task.py            ① 반죽 배치
+│   │   ├── press_task.py            ② 프레스
+│   │   ├── plate_setting_task.py    ③ 접시 세팅
+│   │   ├── flip_task.py             ④ 뒤집기 · 플레이팅
+│   │   ├── source_task.py           ⑤ 소스
+│   │   └── powder_task.py           ⑥ 가루
+│   ├── requirement/                 원본 요구사항 메모
+│   ├── main.py                      레거시 전체 공정
+│   └── *_test.py                    레거시 단계별 스크립트 6개
+│
+├── backend/
+│   ├── robot_backend.py             Firebase 연동 서버, 정지 감지와 복구
+│   ├── index.html · index.css       관리자 대시보드
+│   └── user_interface.html · .css   고객 키오스크
+│
+├── script/
+│   └── robot_gui.py                 로봇 모니터 GUI
+│
+├── test/                            코드 스타일 검사
+├── setup.py · package.xml           ROS 2 패키지 설정
+├── requirements.txt                 파이썬 의존성
+└── LICENSE                          Apache License 2.0
 ```
 
 ---
 
-## 사용된 Doosan 로봇 API
+<div align="center">
 
-| API | 용도 | 사용 태스크 |
-|-----|------|-----------|
-| `movej()` | 관절 공간 이동 | 홈 복귀, 도구 접근 |
-| `movel()` | 카테시안 직선 이동 | 모든 태스크 |
-| `movec()` | 원호(호) 이동 | 접시 세팅 |
-| `movesx()` | 스플라인 곡선 이동 (다중 웨이포인트) | 뒤집기 스윕 |
-| `amovel()` | 비동기 직선 이동 | 뒤집개 반납 (힘 감지 중) |
-| `move_spiral()` | 나선 패턴 이동 | 소스 뿌리기 |
-| `move_periodic()` | 주기적 진동 이동 | 프레스 도구 털기, 가루 스냅 |
-| `task_compliance_ctrl()` | 컴플라이언스 모드 활성화 | 프레스, 뒤집기 |
-| `set_desired_force()` | 힘 제어 목표 설정 | 프레스(-150N), 뒤집기(20N) |
-| `release_force()` / `release_compliance_ctrl()` | 힘/컴플라이언스 해제 | 프레스, 뒤집기 |
-| `get_tool_force()` | 현재 힘 센서 값 조회 | 뒤집개 반납 |
-| `check_motion()` | 모션 진행 상태 확인 | 뒤집개 반납 |
-| `get_tool()` / `get_tcp()` | 현재 Tool/TCP 설정 조회 | IOManager 검증 |
-| `set_tool()` / `set_tcp()` | Tool/TCP 설정 | 초기화, 재설정 |
-| `set_robot_mode()` | 로봇 모드 전환 | 초기화 (MANUAL→AUTONOMOUS) |
-| `set_digital_output()` | 그리퍼 핀 제어 | 모든 그리퍼 동작 |
+**라이선스** — [Apache License 2.0](LICENSE)
 
----
-
-## 좌표 수정
-
-모든 좌표는 `src/cobot1/cobot1/helpers/pose_manager.py` 한 곳에서 관리합니다.
-좌표 변경 시 이 파일만 수정하면 모든 태스크/매니저에 자동 반영됩니다.
-
-```python
-# 예: 반죽 위치 변경
-'dough': {
-    'dough_start_2': posx([461, 241, 6, 36, -178, 36]),  # ← 이 값만 수정
-}
-```
-
-수정 후:
-```bash
-colcon build --packages-select cobot1 && source install/setup.bash
-```
+</div>
