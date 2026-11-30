@@ -153,6 +153,8 @@
         // --- TTS 기능 구현 ---
         let lastSpokenTask = null;
         let lastSpokenStatus = null;
+        // 충돌 여부 (is_collided 리스너가 갱신, is_paused 리스너가 참조)
+        let currentIsCollided = false;
 
         function speak(text) {
             // 이전 음성 중단
@@ -437,6 +439,7 @@
         // 충돌 감지 연동
         isCollidedRef.on('value', (snapshot) => {
             const collided = Boolean(snapshot.val());
+            currentIsCollided = collided;
             const errorModal = document.getElementById('errorModal');
             const statusTextEl = document.getElementById('status-text');
 
@@ -466,7 +469,7 @@
             if (paused) {
                 pancake.style.animationPlayState = 'paused';
                 if (arrow) arrow.style.animationPlayState = 'paused';
-                if (lastSpokenStatus !== 'paused' && !collided) {
+                if (lastSpokenStatus !== 'paused' && !currentIsCollided) {
                     speak("조리를 잠시 멈췄습니다. 다시 시작하려면 시작 버튼을 눌러주세요.");
                     lastSpokenStatus = 'paused';
                 }

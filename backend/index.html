@@ -268,7 +268,7 @@
                     source: sourceSelect.value,
                     powder: powderSelect.value,
                     requested_at: firebase.database.ServerValue.TIMESTAMP,
-                    source: 'web-button'
+                    requested_from: 'web-button'
                 });
                 saveStatus.innerText = '선택값과 함께 시작 요청을 전송했습니다. Python이 곧 작동 상태로 바꿉니다.';
             } catch (error) {
