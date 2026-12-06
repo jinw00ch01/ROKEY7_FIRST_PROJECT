@@ -206,7 +206,7 @@ flowchart TD
 ### 5.2 뒤집기와 플레이팅 — `FlipTask.flip_item_with_spatula()`
 
 <p align="center">
-  <img src="assets/02_flip_to_plate.gif" alt="뒤집기와 플레이팅 시연" width="720"><br>
+  <img src="assets/02_flip_to_plate.gif" alt="뒤집기와 플레이팅 시연" width="608"><br>
   <sub>뒤집개로 팬케이크를 떠서 뒤집고 접시로 옮긴다.</sub>
 </p>
 
