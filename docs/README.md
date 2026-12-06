@@ -46,6 +46,8 @@
 | [`Pancake_Robot_Workflow_Monochrome.svg`](assets/Pancake_Robot_Workflow_Monochrome.svg) | 6단계 공정 개요도 | [03](03-workflow.md#1-전체-흐름) |
 | [`Pancake_Final_Plate.jpg`](assets/Pancake_Final_Plate.jpg) | 공정이 끝난 접시 | [README](../README.md#시연-장면) · [03](03-workflow.md#73-가루통-return--toolmanager_return_powder_bottle) |
 
+`02_flip_to_plate.gif` 는 배경에 사람이 보이는 오른쪽 가장자리를 잘라 냈다.
+
 ## 디렉토리별 문서
 
 | 디렉토리 | 문서 | 다루는 내용 |

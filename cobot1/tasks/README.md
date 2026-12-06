@@ -114,7 +114,7 @@ release_compliance_ctrl()
 ### 2.4 `FlipTask` — 네 가지 모션을 구간마다 골라 쓴다
 
 <p align="center">
-  <img src="../../docs/assets/02_flip_to_plate.gif" alt="뒤집기와 플레이팅 시연" width="640"><br>
+  <img src="../../docs/assets/02_flip_to_plate.gif" alt="뒤집기와 플레이팅 시연" width="608"><br>
   <sub>뒤집개로 팬케이크를 떠서 뒤집고 접시로 옮긴다.</sub>
 </p>
 
