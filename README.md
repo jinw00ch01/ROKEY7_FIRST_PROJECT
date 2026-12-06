@@ -18,11 +18,9 @@
 
 <br>
 
-<a href="https://youtu.be/jMjsvoHvxIU">
-  <img src="docs/assets/00_demo_video_thumbnail.jpg" alt="요정의 팬케이크 공방 시연 영상 (YouTube)" width="720">
-</a>
+https://github.com/user-attachments/assets/0ca02dec-f756-4916-9067-e674a302c3b7
 
-<sub>▶ 그림을 누르면 YouTube에서 시연 영상이 열린다. 시연에는 노란색 점토로 만든 모형 팬케이크를 썼다.</sub>
+<sub>시연 영상. 재생되지 않으면 <a href="https://youtu.be/jMjsvoHvxIU">YouTube</a>에서 볼 수 있다. 시연에는 노란색 점토로 만든 모형 팬케이크를 썼다.</sub>
 
 </div>
 
