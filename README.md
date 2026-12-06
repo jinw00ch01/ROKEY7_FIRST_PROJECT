@@ -22,13 +22,7 @@
   <img src="docs/assets/00_demo_video_thumbnail.jpg" alt="요정의 팬케이크 공방 시연 영상 (YouTube)" width="720">
 </a>
 
-<sub>▶ 그림을 누르면 YouTube에서 시연 영상이 열린다.</sub>
-
-<br><br>
-
-<img src="docs/assets/01_kiosk_robot_sync.gif" alt="키오스크 화면과 로봇 공정의 연동 시연" width="720">
-
-<sub>키오스크 진행 화면(오른쪽 아래)과 로봇 공정이 함께 진행된다. 시연에는 노란색 점토로 만든 모형 팬케이크를 썼다.</sub>
+<sub>▶ 그림을 누르면 YouTube에서 시연 영상이 열린다. 시연에는 노란색 점토로 만든 모형 팬케이크를 썼다.</sub>
 
 </div>
 

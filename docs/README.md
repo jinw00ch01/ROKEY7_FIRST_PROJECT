@@ -39,7 +39,7 @@
 
 | 파일 | 내용 | 쓰인 곳 |
 |------|------|---------|
-| [`01_kiosk_robot_sync.gif`](assets/01_kiosk_robot_sync.gif) | 키오스크 진행 화면과 로봇 공정의 연동 (반죽 배치 ~ 프레스) | [README](../README.md) · [03](03-workflow.md#2-16-반죽-배치) · [backend](../backend/README.md#4-고객-키오스크--user_interfacehtml) |
+| [`01_kiosk_robot_sync.gif`](assets/01_kiosk_robot_sync.gif) | 키오스크 진행 화면과 로봇 공정의 연동 (반죽 배치 ~ 프레스) | [03](03-workflow.md#2-16-반죽-배치) · [backend](../backend/README.md#4-고객-키오스크--user_interfacehtml) |
 | [`02_flip_to_plate.gif`](assets/02_flip_to_plate.gif) | 뒤집개로 뒤집어 접시로 옮기는 동작 | [README](../README.md#시연-장면) · [03](03-workflow.md#52-뒤집기와-플레이팅--fliptaskflip_item_with_spatula) · [tasks](../cobot1/tasks/README.md#24-fliptask--네-가지-모션을-구간마다-골라-쓴다) |
 | [`03_topping.gif`](assets/03_topping.gif) | 가루통을 흔들어 뿌리는 동작 | [README](../README.md#시연-장면) · [03](03-workflow.md#72-뿌리기--powdertasksprinkle_powder) · [tasks](../cobot1/tasks/README.md#26-powdertask--뒤집고-흔든다) |
 | [`Pancake_System_Architecture_Monochrome.svg`](assets/Pancake_System_Architecture_Monochrome.svg) | 시스템 구성 개요도 | [README](../README.md#3-시스템-구성) · [02](02-architecture.md#1-시스템-컨텍스트) |
