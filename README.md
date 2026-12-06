@@ -18,6 +18,14 @@
 
 <br>
 
+<a href="https://youtu.be/jMjsvoHvxIU">
+  <img src="docs/assets/00_demo_video_thumbnail.jpg" alt="요정의 팬케이크 공방 시연 영상 (YouTube)" width="720">
+</a>
+
+<sub>▶ 그림을 누르면 YouTube에서 시연 영상이 열린다.</sub>
+
+<br><br>
+
 <img src="docs/assets/01_kiosk_robot_sync.gif" alt="키오스크 화면과 로봇 공정의 연동 시연" width="720">
 
 <sub>키오스크 진행 화면(오른쪽 아래)과 로봇 공정이 함께 진행된다. 시연에는 노란색 점토로 만든 모형 팬케이크를 썼다.</sub>
@@ -53,6 +61,9 @@
 | 플랫폼 | Ubuntu 22.04 · ROS 2 Humble · Python 3.10 · `doosan-robot2` |
 | 연동 | Firebase Realtime Database · HTML / CSS / JavaScript · Web Speech API |
 | 규모 | 파이썬 약 3,800줄 (공정 코드 1,550 · 백엔드 640 · 레거시 1,520 · 보조 도구 130) · 웹 UI 약 1,600줄 |
+| 발표 · 시연 | 프로젝트 발표 「Fairy Rokey Cakey」 (A-2조) · [시연 영상 (YouTube)](https://youtu.be/jMjsvoHvxIU) |
+
+발표 자료에서 가져온 그림과 내용은 설명에 "발표 자료"라고 적었다. 원본 그림은 [`docs/assets/presentation/`](docs/assets/presentation/)에 있다.
 
 ### 이 프로젝트가 푼 문제
 
@@ -68,6 +79,30 @@
 
 ## 2. 제품 개요
 
+### 기획 배경
+
+발표에서는 조리 로봇 시장 전망과 Miso Robotics의 조리 로봇 사례를 먼저 살폈고, 팬케이크를 굽는 매장을 대상으로 아래와 같이 문제를 잡았다.
+
+| 구분 | 내용 |
+|------|------|
+| 이해당사자 | 요리사(이용자이자 관리자), 고객(사용자) |
+| 문제 | 도구가 한두 개가 아니다. 토핑이 붙으면 조리 과정이 더 복잡해진다. 뜨거운 불판은 위험하다. 팬케이크를 굽는 자리에 사람이 늘 붙어 있어야 한다 |
+| 해결 | 버튼만 누르면 팬케이크가 완성되는 로봇 셀 |
+
+### 요구사항과 해결 수단
+
+발표 자료는 요구사항 일곱 가지를 세우고, 각각을 V 모델의 테스트 단계에 대응시켰다. 단계별 검증 내용은 [8. 검증 현황](#8-검증-현황)에 있다.
+
+| 요구사항 | 해결 수단 | 확인한 단계 |
+|----------|-----------|-------------|
+| R1 주문 접수 | 키오스크 UI | 상세 설계 (화면 흐름) |
+| R2 실시간 피드백 | UI에서 진행 단계 확인 | 상세 설계 (화면 흐름) |
+| R3 도구 사용 | 협동 로봇 + 그리퍼 + 도구 | 단위 · 통합 테스트 |
+| R4 반복 작업 | 자동화 공정 알고리즘 | 단위 · 통합 테스트 |
+| R5 추가 작업 | 메뉴 선택에 따른 추가 로봇 동작 (소스, 가루) | 단위 · 통합 테스트 |
+| R6 예외 대응 | UI를 통한 알림과 수동 개입 절차 | 시스템 테스트 |
+| R7 안전 | 작업 환경에 맞춘 안전 구역 설정 | 인수 테스트 |
+
 ### 사용자와 화면
 
 | 사용자 | 화면 | 할 수 있는 일 |
@@ -77,6 +112,16 @@
 | 개발자 | 명령행 | 전체 공정 실행, 단계 단독 실행, 좌표 수정 |
 
 고객 화면에서는 로봇을 재개시킬 수 없다. 복구 버튼은 관리자 화면에만 있다.
+
+<p align="center">
+  <img src="docs/assets/presentation/kiosk_order.jpg" alt="키오스크 주문 화면: 시작 화면과 토핑 선택 화면" width="820"><br>
+  <sub>R1 주문 접수 — 시작 화면에서 먹고가기·포장하기를 고르고, 다음 화면에서 시럽과 가루를 고른다. (발표 자료)</sub>
+</p>
+
+<p align="center">
+  <img src="docs/assets/presentation/kiosk_progress.jpg" alt="키오스크 진행 화면 일곱 장면" width="820"><br>
+  <sub>R2 실시간 피드백 — 주문 확인, 반죽 배치, 누르기, 뒤집기, 접시로 이동, 소스, 가루 순서로 화면의 그림과 문구가 바뀐다. (발표 자료)</sub>
+</p>
 
 ### 주요 기능
 
@@ -97,6 +142,11 @@
 <p align="center">
   <img src="docs/assets/Pancake_System_Architecture_Monochrome.svg" alt="시스템 아키텍처 개요" width="900"><br>
   <sub>웹 화면, Firebase, ROS 2 백엔드, 로봇 사이의 명령과 상태 흐름.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/assets/presentation/system_architecture.jpg" alt="발표 자료의 시스템 구성도: 웹, Firebase, ROS 2 제어 PC, 로봇" width="760"><br>
+  <sub>같은 구성을 장비 기준으로 그린 발표 자료의 구성도. 웹 화면과 제어 PC는 Firebase를 사이에 두고 무선으로, 제어 PC와 Doosan M0609 · OnRobot RG2 그리퍼는 이더넷으로 이어진다.</sub>
 </p>
 
 위 그림이 큰 줄기이고, 아래는 같은 구성을 파일과 노드 단위로 풀어 쓴 것이다.
@@ -149,6 +199,11 @@ flowchart TB
 | 작업 | [`cobot1/tasks/`](cobot1/tasks/) | 도구를 든 상태에서의 한 단계 동작 |
 | 장치 추상화 | [`cobot1/helpers/`](cobot1/helpers/) | 모션·그리퍼 호출, 일시정지 대기, 재시도, 좌표 |
 
+<p align="center">
+  <img src="docs/assets/presentation/node_architecture.png" alt="발표 자료의 노드 구성도" width="720"><br>
+  <sub>노드 구성도 (발표 자료). 태스크 노드 아래에 도구 관리자와 태스크 여섯 개가 있고, 모든 로봇 호출은 IOManager를 거친다. 제어 노드는 상태 확인과 일시정지, 재개, 안전정지 해제를 맡는다.</sub>
+</p>
+
 컴포넌트, ROS 2 인터페이스, 스레드 모델은 [아키텍처 설계서](docs/02-architecture.md)에 있다.
 
 ---
@@ -177,6 +232,11 @@ flowchart LR
 | ⑥ 가루 | 가루통 | 통을 뒤집어 3축 동시 진동 5회 | `move_periodic` |
 
 각 단계는 **도구 pick → 핵심 동작 → 도구 return**으로 구성된다. 모션 하나하나의 순서와 좌표는 [공정 워크플로우 상세](docs/03-workflow.md)에 표로 정리했다.
+
+<p align="center">
+  <img src="docs/assets/presentation/flow_chart.jpg" alt="발표 자료의 공정 순서도" width="460"><br>
+  <sub>발표 자료의 순서도. 웹 주문에서 시작해 반죽 배치, 누르기, 접시 세팅, 뒤집기, 옮기기, 접시에 놓기, 소스, 가루를 거쳐 서빙 완료로 끝난다.</sub>
+</p>
 
 ### 시연 장면
 
@@ -223,6 +283,11 @@ flowchart LR
 | 목적 | 단단히 버티며 반죽을 편다 | Z와 회전을 풀어 뒤집개 날이 그릴 면을 따라가게 한다 |
 
 같은 컴플라이언스 제어를 정반대로 쓴다. 프레스는 반죽 크기가 달라도 같은 힘으로 눌리게 하고, 뒤집기는 티칭 높이와 실제 그릴 높이의 차이를 흡수한다.
+
+<p align="center">
+  <img src="docs/assets/presentation/press_force_profile.png" alt="프레스 구간의 Z축 힘 기록 그래프" width="760"><br>
+  <sub>프레스 구간의 Z축 힘 기록 (발표 자료). 반죽에 닿은 뒤 목표 힘 −150 N까지 내려가 유지되고, 뗀 다음에는 도구를 터는 주기 운동이 이어진다.</sub>
+</p>
 
 → [tasks: PressTask](cobot1/tasks/README.md#22-presstask--위치가-아니라-힘으로-누른다) · [tasks: FlipTask](cobot1/tasks/README.md#24-fliptask--네-가지-모션을-구간마다-골라-쓴다)
 
@@ -277,6 +342,23 @@ sequenceDiagram
 | 모션 재시도 | 모든 래퍼 모션이 끝난 뒤 "중단이었는가"를 확인하고, 그랬다면 같은 목표로 다시 간다 | `IOManager.move_*_safe()` |
 | Tool/TCP 재검증 | 복구 후 첫 모션 전에 설정을 다시 확인한다. 틀리면 움직이지 않는다 | `IOManager._ensure_tool_tcp()` |
 
+현장에서 사람이 밟는 절차는 발표 자료에 일곱 단계로 정리했다.
+
+| 순서 | 긴급 복구 절차 |
+|:----:|----------------|
+| 1 | 충돌 감지 |
+| 2 | 키오스크에 오류 팝업 표시 |
+| 3 | 관리자 호출 |
+| 4 | 관리자 버튼으로 관리자 화면 진입 |
+| 5 | 수동 조작이 필요하면 티치 펜던트로 안전하게 복구 |
+| 6 | 오류 팝업 해제, 시스템 재개 |
+| 7 | 고객 화면으로 복귀 |
+
+<p align="center">
+  <img src="docs/assets/presentation/admin_recovery.jpg" alt="키오스크 오류 팝업, 충돌 감지 알림, 관리자 화면" width="560"><br>
+  <sub>왼쪽 위는 고객 키오스크의 오류 팝업, 왼쪽 아래는 충돌 감지 알림과 해제 버튼, 오른쪽은 관리자 화면이다. (발표 자료)</sub>
+</p>
+
 → [안전·복구 설계서](docs/04-safety-recovery.md)
 
 ### 5.5 모션 중에도 명령이 들어간다
@@ -288,6 +370,37 @@ sequenceDiagram
 |------|-------------|------|
 | 태스크 노드 `robot_backend` | 태스크 스레드 (모션 호출 내부) | 모션, 그리퍼 |
 | 제어 노드 `robot_control` | 전용 스레드 (상시) | 일시정지, 재개, 상태 조회, 복구, 그리퍼 복원 |
+
+발표에서는 이 구조를 "노드 둘, 스레드 넷"으로 설명했다.
+
+| 노드 | 스레드 | 하는 일 |
+|------|--------|---------|
+| 태스크 노드 | Main | Firebase 명령 큐를 읽고 전체 흐름을 지시한다 |
+| 태스크 노드 | Robot Task | 로봇 작업 명령을 ROS 2로 보낸다 |
+| 제어 노드 | Control Spin | 제어 노드를 계속 spin해 긴급 명령이 지나갈 길을 열어 둔다 |
+| 제어 노드 | Status Polling | 로봇 상태를 주기적으로 묻는다. 토픽 구독이 아니라 서비스 호출이다 |
+
+<p align="center">
+  <img src="docs/assets/presentation/backend_threads.png" alt="robot_backend.py의 스레드와 노드 구성" width="860"><br>
+  <sub><code>robot_backend.py</code> 안의 스레드와 노드 (발표 자료).</sub>
+</p>
+
+상태를 토픽 대신 서비스로 읽은 이유와 모션 래퍼가 하는 일도 발표 자료에 정리되어 있다.
+
+| 주제 | 내용 |
+|------|------|
+| 폴링 + 서비스 | 명령을 보낸 뒤 로봇의 응답을 확인해야 다음 단계로 간다. 로봇의 실제 상태(표시등 색)와 소프트웨어 변수를 맞춘다. 응답이 없으면 통신 장애로 보고 안전 정지로 이끈다 |
+| 모션 래퍼 | 모션 실행 중 정지 신호를 짧은 주기로 살핀다. 작업 전에 Tool/TCP가 맞는지 확인한다. 비동기 명령이 엉키지 않게 실행 순서를 지킨다. 모든 움직임의 시작과 끝을 기록한다. 그리퍼는 로봇 API와 별도의 I/O 경로로 조작한다 |
+
+<p align="center">
+  <img src="docs/assets/presentation/backend_flows.png" alt="폴링, 스핀, 래핑의 역할 구분" width="860"><br>
+  <sub>폴링, 스핀, 래핑이 각각 어느 스레드와 함수에 놓이는지 나눈 그림 (발표 자료).</sub>
+</p>
+
+<p align="center">
+  <img src="docs/assets/presentation/sequence.png" alt="웹 UI에서 Doosan 드라이버까지의 시퀀스 다이어그램" width="860"><br>
+  <sub>웹 UI에서 드라이버까지 명령이 흐르는 순서 (발표 자료). 일시정지와 충돌 이벤트는 태스크 스레드와 별개로 제어 노드를 거친다.</sub>
+</p>
 
 → [아키텍처 설계서 5절: 스레드 모델](docs/02-architecture.md#5-실행-구조--robot_backendpy의-스레드-모델)
 
@@ -361,6 +474,65 @@ ros2 launch dsr_bringup2 dsr_bringup2_rviz.launch.py mode:=virtual host:=127.0.0
 실행에 영향을 주는 정적 분석 항목(구문 오류, 정의되지 않은 이름)은 0건이다.
 점검 시나리오 23건과 로봇 없이 자동화할 수 있는 범위는 [테스트·검증](docs/06-testing.md)에 정리했다.
 
+### V 모델로 본 개발과 검증
+
+발표는 V 모델 순서로 진행했다. 왼쪽의 설계 단계마다 오른쪽의 테스트 단계가 짝을 이룬다.
+
+| 설계 단계 | 짝이 되는 테스트 | 다룬 요구사항 | 발표에서 보인 것 |
+|-----------|------------------|---------------|------------------|
+| 비즈니스 요구사항 | 인수 테스트 | R7 안전 | 안전 구역 설정 |
+| 시스템 요구사항 | 시스템 테스트 | R6 예외 대응 | 관리자 화면과 긴급 복구 절차 |
+| 상위 설계 (시스템 구성) | 통합 테스트 | R3 · R4 · R5 | 웹 화면과 로봇의 연결 |
+| 상세 설계 (순서도, 화면) | 단위 테스트 | R3 · R4 · R5 | 공정 단계별 동작 |
+| 구현 | | | 노드 구성과 백엔드 흐름 |
+
+### 단위 테스트: 단계마다 걸린 지점
+
+| 단계 | 발표에서 짚은 관건과 대응 |
+|:----:|---------------------------|
+| ① 집게 | 모양이 일정하지 않은 반죽을 잡을 수 있는 그립과, 그 그립이 나오는 집게 배치 |
+| ② 프레스 | 누르는 힘의 설정. 반죽은 눌리되 안전 영역 설정 때문에 충돌로 멈추지는 않아야 한다 |
+| ③ 접시 | 접시를 놓는 모션이 커서 로봇이나 접시가 다른 도구에 부딪혔다. 접시가 제대로 놓일 만큼만 크고 나머지는 간결한 모션으로 바꿨다 |
+| ④ 뒤집개 | 좌표 17개를 썼다. 뒤집기, 들어 올리기, 접시에 놓기에서 여러 번 실패했고 도구 위치도 여러 번 바꿨다. 제자리로 돌려놓는 동작에는 조건문을 썼다 |
+| ⑤ 소스 | 병을 누르는 힘의 조절과 수평 원형 모션 |
+| ⑥ 가루 | 주기 운동의 축을 둘에서 셋으로 늘렸다. 범위는 좁게, 주기는 길게 잡고 반복 횟수는 그대로 두었다 |
+
+<table>
+  <tr>
+    <td width="50%" align="center"><img src="docs/assets/presentation/plate_good_case.jpg" alt="접시 세팅이 잘 된 경우"><br><sub>③ 접시 — 모션을 고친 뒤 접시가 다른 도구에 닿지 않고 놓인 장면. (발표 자료)</sub></td>
+    <td width="50%" align="center"><img src="docs/assets/presentation/spatula_coordinates.jpg" alt="뒤집개 좌표를 잡기 위해 격자 위에 찍은 점"><br><sub>④ 뒤집개 — 좌표를 잡으려고 격자 위에서 시도한 지점을 표시했다. (발표 자료)</sub></td>
+  </tr>
+</table>
+
+### 통합 테스트: 화면과 로봇 연결
+
+화면의 시작 버튼 하나로 전체 공정이 이어지는지 확인했다.
+
+<p align="center">
+  <img src="docs/assets/presentation/ui_cobot_integration.jpg" alt="관리자 화면을 띄운 노트북과 로봇" width="520"><br>
+  <sub>웹 화면에서 보낸 주문으로 로봇이 움직이는지 확인하는 장면. (발표 자료)</sub>
+</p>
+
+### 인수 테스트: 안전 구역
+
+작업 공간을 세 구역으로 나눠 설정했다.
+
+| 구역 | 설정 |
+|------|------|
+| 충돌 민감도 감소 구역 | 반죽을 누르는 동안에만 쓴다. 충돌 감지 민감도를 낮춰 누르는 힘이 충돌로 잡히지 않게 한다 |
+| 공간 제한 구역 | 로봇의 동작 범위를 엄격하게 제한한다 |
+| 협업 작업 공간 | 사람과 로봇이 함께 쓰는 공간이다. 충돌 감지 민감도를 높여 사람과의 충돌에 빠르게 반응한다 |
+
+| 제한치 | 단독 작업 공간 | 협동 작업 공간 |
+|--------|:--------------:|:--------------:|
+| TCP 힘 | 125 N | 80 N |
+| 충돌 민감도 | 45 % | 85 % |
+
+<p align="center">
+  <img src="docs/assets/presentation/safety_zones.jpg" alt="작업대 위에서 본 안전 구역 설정" width="720"><br>
+  <sub>작업대를 위에서 본 안전 구역 (발표 자료). 파란색은 충돌 민감도 감소 구역, 빨간색은 공간 제한 구역, 노란색은 협업 작업 공간이다.</sub>
+</p>
+
 ---
 
 ## 9. 한계와 다음 단계
@@ -421,6 +593,13 @@ ros2 launch dsr_bringup2 dsr_bringup2_rviz.launch.py mode:=virtual host:=127.0.0
 | [`cobot1/requirement/`](cobot1/requirement/) | [원본 요구사항 메모](cobot1/requirement/README.md) | 개발 중 작성한 메모와 대응 구현 |
 | [`script/`](script/) | [보조 도구](script/README.md) | 로봇 모니터 GUI |
 
+### 발표와 시연
+
+| 자료 | 내용 |
+|------|------|
+| 🎬 [시연 영상 (YouTube)](https://youtu.be/jMjsvoHvxIU) | 프로젝트 시연 영상 |
+| 🖼️ [`docs/assets/presentation/`](docs/assets/presentation/) | 프로젝트 발표 「Fairy Rokey Cakey」에서 가져온 구성도, 화면, 그래프, 현장 사진 |
+
 읽는 순서와 용어 정리는 [문서 인덱스](docs/README.md)에 있다.
 
 ---
@@ -432,6 +611,7 @@ cobot1/                              ← 저장소 루트 = ROS 2 패키지
 ├── README.md                        이 문서
 ├── docs/                            주제별 기술 문서 (01 ~ 07)
 │   └── assets/                      시연 GIF, 도식, 결과 사진
+│       └── presentation/            발표 자료에서 가져온 그림
 │
 ├── cobot1/                          파이썬 패키지
 │   ├── helpers/
