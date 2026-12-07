@@ -4,10 +4,10 @@
 
 # 요정의 팬케이크 공방
 
-**Doosan M0609 협동 로봇 기반 팬케이크 공정 자동화 시스템**
+**Doosan M0609 협동 로봇으로 팬케이크 공정을 자동화한 시스템**
 
 고객이 키오스크에서 토핑을 고르면, 로봇 한 대가 도구 다섯 가지를 스스로 바꿔 가며<br>
-반죽 배치부터 토핑까지 여섯 단계를 수행한다.
+반죽 배치부터 토핑까지 여섯 단계를 마친다.
 
 ![ROS 2](https://img.shields.io/badge/ROS%202-Humble-22314E?logo=ros&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.10-3776AB?logo=python&logoColor=white)
@@ -59,13 +59,11 @@ https://github.com/user-attachments/assets/0ca02dec-f756-4916-9067-e674a302c3b7
 
 ### 이 프로젝트가 푼 문제
 
-협동 로봇으로 조리 공정을 자동화할 때 부딪히는 문제는 세 가지였다.
-
 | 문제 | 접근 | 결과 |
 |------|------|------|
 | **도구가 여러 개다.** 집고, 누르고, 뒤집고, 짜고, 뿌리는 동작은 한 가지 말단 장치로 할 수 없다 | 그리퍼가 도구를 직접 집어 쓰고 돌려놓는다. 도구마다 파지 폭과 접근 방법을 따로 정의하고, 지금 든 도구를 추적한다 | 도구 5종 자동 교환, 별도 툴 체인저 없음 |
 | **대상이 무르고 매번 다르다.** 반죽은 위치 제어만으로 다룰 수 없다 | 프레스는 목표 힘으로 누르고, 뒤집개는 낮은 강성으로 그릴 면에 밀착시키고, 반납은 힘으로 걸림을 감지해 보정한다 | 힘 제어 2종, 힘 감지 재시도 1종 |
-| **사람 옆에서 돈다.** 멈추는 것은 컨트롤러가 하지만, 멈춘 뒤에 이어 가는 것은 소프트웨어의 몫이다 | 로봇 상태를 폴링해 정지를 감지하고, 4단계 절차로 복구하며, 끊긴 모션을 같은 목표로 다시 실행한다 | 공정을 처음부터 다시 하지 않고 재개 |
+| **사람 옆에서 돈다.** 멈추는 것은 컨트롤러가 하지만, 멈춘 뒤에 공정을 이어 가는 것은 소프트웨어가 해야 한다 | 로봇 상태를 폴링해 정지를 감지하고, 4단계 절차로 복구하며, 끊긴 모션을 같은 목표로 다시 실행한다 | 공정을 처음부터 다시 하지 않고 재개 |
 
 ---
 
@@ -73,7 +71,7 @@ https://github.com/user-attachments/assets/0ca02dec-f756-4916-9067-e674a302c3b7
 
 ### 기획 배경
 
-발표에서는 조리 로봇 시장 전망과 Miso Robotics의 조리 로봇 사례를 먼저 살폈고, 팬케이크를 굽는 매장을 대상으로 아래와 같이 문제를 잡았다.
+발표에서는 조리 로봇 시장 전망과 Miso Robotics의 조리 로봇 사례를 먼저 살핀 뒤, 팬케이크를 굽는 매장을 대상으로 문제를 잡았다.
 
 | 구분 | 내용 |
 |------|------|
@@ -107,12 +105,12 @@ https://github.com/user-attachments/assets/0ca02dec-f756-4916-9067-e674a302c3b7
 
 <p align="center">
   <img src="docs/assets/presentation/kiosk_order.jpg" alt="키오스크 주문 화면: 시작 화면과 토핑 선택 화면" width="820"><br>
-  <sub>R1 주문 접수 — 시작 화면에서 먹고가기·포장하기를 고르고, 다음 화면에서 시럽과 가루를 고른다. (발표 자료)</sub>
+  <sub>R1 주문 접수. 시작 화면에서 먹고가기·포장하기를 고르고, 다음 화면에서 시럽과 가루를 고른다. (발표 자료)</sub>
 </p>
 
 <p align="center">
   <img src="docs/assets/presentation/kiosk_progress.jpg" alt="키오스크 진행 화면 일곱 장면" width="820"><br>
-  <sub>R2 실시간 피드백 — 주문 확인, 반죽 배치, 누르기, 뒤집기, 접시로 이동, 소스, 가루 순서로 화면의 그림과 문구가 바뀐다. (발표 자료)</sub>
+  <sub>R2 실시간 피드백. 주문 확인, 반죽 배치, 누르기, 뒤집기, 접시로 이동, 소스, 가루 순서로 화면의 그림과 문구가 바뀐다. (발표 자료)</sub>
 </p>
 
 ### 주요 기능
@@ -141,7 +139,7 @@ https://github.com/user-attachments/assets/0ca02dec-f756-4916-9067-e674a302c3b7
   <sub>같은 구성을 장비 기준으로 그린 발표 자료의 구성도. 웹 화면과 제어 PC는 Firebase를 사이에 두고 무선으로, 제어 PC와 Doosan M0609 · OnRobot RG2 그리퍼는 이더넷으로 이어진다.</sub>
 </p>
 
-위 그림이 큰 줄기이고, 아래는 같은 구성을 파일과 노드 단위로 풀어 쓴 것이다.
+아래 그림은 같은 구성을 파일과 노드 단위로 나눠 그린 것이다.
 
 ```mermaid
 flowchart TB
@@ -223,7 +221,7 @@ flowchart LR
 | ⑤ 소스 | 소스병 | 그리퍼로 병을 조여 분출(40 → 20 mm), 나선 5회전 | `move_spiral` |
 | ⑥ 가루 | 가루통 | 통을 뒤집어 3축 동시 진동 5회 | `move_periodic` |
 
-각 단계는 **도구 pick → 핵심 동작 → 도구 return**으로 구성된다. 모션 하나하나의 순서와 좌표는 [공정 워크플로우 상세](docs/03-workflow.md)에 표로 정리했다.
+각 단계는 도구 pick, 핵심 동작, 도구 return 순서로 진행한다. 모션 하나하나의 순서와 좌표는 [공정 워크플로우 상세](docs/03-workflow.md)에 표로 정리했다.
 
 <p align="center">
   <img src="docs/assets/presentation/flow_chart.jpg" alt="발표 자료의 공정 순서도" width="460"><br>
@@ -234,8 +232,8 @@ flowchart LR
 
 <table>
   <tr>
-    <td width="50%" align="center"><img src="docs/assets/02_flip_to_plate.gif" alt="뒤집기와 플레이팅 시연"><br><sub>④ 뒤집기 · 플레이팅 — 뒤집개로 팬케이크를 떠서 뒤집고 접시로 옮긴다.</sub></td>
-    <td width="50%" align="center"><img src="docs/assets/03_topping.gif" alt="가루 토핑 시연"><br><sub>⑥ 가루 — 가루통을 접시 위에서 기울여 흔든다. 소스는 앞 단계에서 뿌려진 상태다.</sub></td>
+    <td width="50%" align="center"><img src="docs/assets/02_flip_to_plate.gif" alt="뒤집기와 플레이팅 시연"><br><sub>④ 뒤집기 · 플레이팅. 뒤집개로 팬케이크를 떠서 뒤집고 접시로 옮긴다.</sub></td>
+    <td width="50%" align="center"><img src="docs/assets/03_topping.gif" alt="가루 토핑 시연"><br><sub>⑥ 가루. 가루통을 접시 위에서 기울여 흔든다. 소스는 앞 단계에서 뿌려진 상태다.</sub></td>
   </tr>
 </table>
 
@@ -286,7 +284,7 @@ flowchart LR
 ### 5.3 걸리면 느끼고, 옮겨서 다시 꽂는다
 
 뒤집개는 뒤집기를 거치며 그리퍼 안에서 조금 밀린다. 티칭 좌표가 정확해도 거치대 홈에 걸린다.
-정밀도를 올리는 대신 **실패를 감지해 보정**하는 쪽을 택했다.
+정밀도를 올리는 대신 실패를 감지해 보정하는 쪽을 택했다.
 
 ```mermaid
 flowchart LR
@@ -298,7 +296,7 @@ flowchart LR
     F -->|"최대 10회"| A
 ```
 
-하강을 비동기로 시작해 놓고 0.1초마다 힘을 읽는 것이 요점이다. 동기 호출은 끝날 때까지 돌아오지 않아 도중에 힘을 볼 수 없다.
+하강을 비동기로 시작해 놓고 0.1초마다 힘을 읽는다. 동기 호출은 끝날 때까지 돌아오지 않아 도중에 힘을 볼 수 없기 때문이다.
 
 → [공정 워크플로우 5.3: 뒤집개 return](docs/03-workflow.md#53-뒤집개-return--힘-감지-재시도)
 
@@ -325,7 +323,7 @@ sequenceDiagram
     T->>R: 끊긴 모션을 같은 목표로 다시 실행
 ```
 
-복구를 떠받치는 장치는 네 가지다.
+복구에 쓰는 장치는 네 가지다.
 
 | 장치 | 하는 일 | 위치 |
 |------|---------|------|
@@ -356,7 +354,7 @@ sequenceDiagram
 ### 5.5 모션 중에도 명령이 들어간다
 
 로봇 모션은 블로킹 호출이다. 그 호출이 노드를 붙잡고 있는 동안 같은 노드로 일시정지를 보내면 executor가 충돌한다.
-백엔드는 노드를 **호출 스레드 기준으로** 둘로 나눴다.
+백엔드는 노드를 호출 스레드 기준으로 둘로 나눴다.
 
 | 노드 | spin하는 곳 | 용도 |
 |------|-------------|------|
@@ -403,7 +401,7 @@ UI  ──push──▶  robot_commands  ──읽고 삭제──▶  백엔드
 UI  ◀──구독──  robot_status    ◀──────쓰기───  백엔드
 ```
 
-화면의 버튼은 "눌렀다"는 사실이 아니라 백엔드가 올린 상태로 바뀐다. 화면을 몇 개 띄워도 같은 것을 본다.
+화면의 버튼은 누른 순간이 아니라 백엔드가 상태를 올린 뒤에 바뀐다. 그래서 화면을 여러 개 띄워도 모두 같은 상태를 보여 준다.
 
 → [backend: Firebase 데이터 규약](backend/README.md#1-firebase-데이터-규약)
 
@@ -460,7 +458,7 @@ ros2 launch dsr_bringup2 dsr_bringup2_rviz.launch.py mode:=virtual host:=127.0.0
 | 통합 | `task_manager`로 전체 공정 | 수동 |
 | 시스템 | 웹 UI에서 주문부터 완료까지 | 수동 |
 | 예외 시나리오 | 일시정지, 실제 접촉, E-STOP 후 복구 | 수동 |
-| 코드 스타일 | `ament_flake8`, `ament_pep257` | 자동 — 현재 통과하지 못함 (248건, 175건) |
+| 코드 스타일 | `ament_flake8`, `ament_pep257` | 자동. 현재 통과하지 못함 (248건, 175건) |
 | 로직 단위 테스트 | — | 없음 |
 
 실행에 영향을 주는 정적 분석 항목(구문 오류, 정의되지 않은 이름)은 0건이다.
@@ -491,8 +489,8 @@ ros2 launch dsr_bringup2 dsr_bringup2_rviz.launch.py mode:=virtual host:=127.0.0
 
 <table>
   <tr>
-    <td width="50%" align="center"><img src="docs/assets/presentation/plate_good_case.jpg" alt="접시 세팅이 잘 된 경우"><br><sub>③ 접시 — 모션을 고친 뒤 접시가 다른 도구에 닿지 않고 놓인 장면. (발표 자료)</sub></td>
-    <td width="50%" align="center"><img src="docs/assets/presentation/spatula_coordinates.jpg" alt="뒤집개 좌표를 잡기 위해 격자 위에 찍은 점"><br><sub>④ 뒤집개 — 좌표를 잡으려고 격자 위에서 시도한 지점을 표시했다. (발표 자료)</sub></td>
+    <td width="50%" align="center"><img src="docs/assets/presentation/plate_good_case.jpg" alt="접시 세팅이 잘 된 경우"><br><sub>③ 접시. 모션을 고친 뒤 접시가 다른 도구에 닿지 않고 놓인 장면. (발표 자료)</sub></td>
+    <td width="50%" align="center"><img src="docs/assets/presentation/spatula_coordinates.jpg" alt="뒤집개 좌표를 잡기 위해 격자 위에 찍은 점"><br><sub>④ 뒤집개. 좌표를 잡으려고 격자 위에서 시도한 지점을 표시했다. (발표 자료)</sub></td>
   </tr>
 </table>
 
@@ -529,7 +527,7 @@ ros2 launch dsr_bringup2 dsr_bringup2_rviz.launch.py mode:=virtual host:=127.0.0
 
 ## 9. 한계와 다음 단계
 
-코드를 다시 읽으며 확인한 결함과 제약을 숨기지 않고 적는다. 18건을 찾았고, 그중 웹 UI 결함 2건은 고쳤다. 남은 16건의 목록과 설명은 [회고 문서](docs/07-retrospective.md#3-알려진-이슈)에 있다.
+코드를 다시 읽으며 결함과 제약 18건을 찾았고, 그중 웹 UI 결함 2건은 고쳤다. 남은 16건의 목록과 설명은 [회고 문서](docs/07-retrospective.md#3-알려진-이슈)에 있다.
 
 | 구분 | 내용 | 다음 단계 |
 |------|------|-----------|
@@ -554,7 +552,7 @@ ros2 launch dsr_bringup2 dsr_bringup2_rviz.launch.py mode:=virtual host:=127.0.0
 | 5 | 04-23 ~ 04-24 | 상태 폴링, 4단계 복구, 그리퍼 복원, 모션 재시도를 넣었다 |
 | 6 | 04-28 | `cobot1` 패키지를 단독 저장소로 공개했다 |
 
-3단계의 리팩터링이 5단계를 가능하게 했다. 로봇 호출이 `IOManager` 한 곳에 모여 있었기 때문에, 일시정지 대기와 재시도를 그곳에만 넣어 전 공정에 적용할 수 있었다.
+5단계는 3단계의 리팩터링 덕분에 할 수 있었다. 로봇 호출이 `IOManager` 한 곳에 모여 있어서, 일시정지 대기와 재시도를 그곳에만 넣어도 전 공정에 적용됐다.
 
 개발 당시의 커밋 25건은 `personal-workspace` 브랜치에 있다. 단계별 근거, 기술적 난제 6건과 해결 과정, 기여 내역은 [개발 이력과 회고](docs/07-retrospective.md)에 정리했다.
 
@@ -566,13 +564,13 @@ ros2 launch dsr_bringup2 dsr_bringup2_rviz.launch.py mode:=virtual host:=127.0.0
 
 | 문서 | 내용 |
 |------|------|
-| 📋 [01. 요구사항 명세서](docs/01-requirements.md) | 제품 정의, 유스케이스, 기능·비기능 요구사항, 구현 추적표 |
-| 🏗️ [02. 아키텍처 설계서](docs/02-architecture.md) | 계층 구조, 컴포넌트, ROS 2 인터페이스, 스레드 모델, 설계 결정 |
-| 🥞 [03. 공정 워크플로우 상세](docs/03-workflow.md) | 6단계의 모션 단위 순서표, 좌표, 제어 파라미터 |
-| 🛑 [04. 안전·복구 설계서](docs/04-safety-recovery.md) | 정지 감지, 4단계 복구 절차, 모션 재시도, 그리퍼 복원 |
-| 🔧 [05. 설치·운영 가이드](docs/05-operations.md) | 설치, Firebase 설정, 실행, 2대 운영, 좌표 수정, 문제 해결 |
-| ✅ [06. 테스트·검증](docs/06-testing.md) | 검증 전략, 시나리오, 자동화 현황 |
-| 📝 [07. 개발 이력과 회고](docs/07-retrospective.md) | 개발 단계, 기술적 난제, 알려진 이슈, 로드맵 |
+| [01. 요구사항 명세서](docs/01-requirements.md) | 제품 정의, 유스케이스, 기능·비기능 요구사항, 구현 추적표 |
+| [02. 아키텍처 설계서](docs/02-architecture.md) | 계층 구조, 컴포넌트, ROS 2 인터페이스, 스레드 모델, 설계 결정 |
+| [03. 공정 워크플로우 상세](docs/03-workflow.md) | 6단계의 모션 단위 순서표, 좌표, 제어 파라미터 |
+| [04. 안전·복구 설계서](docs/04-safety-recovery.md) | 정지 감지, 4단계 복구 절차, 모션 재시도, 그리퍼 복원 |
+| [05. 설치·운영 가이드](docs/05-operations.md) | 설치, Firebase 설정, 실행, 2대 운영, 좌표 수정, 문제 해결 |
+| [06. 테스트·검증](docs/06-testing.md) | 검증 전략, 시나리오, 자동화 현황 |
+| [07. 개발 이력과 회고](docs/07-retrospective.md) | 개발 단계, 기술적 난제, 알려진 이슈, 로드맵 |
 
 ### 디렉토리별 상세 문서
 
@@ -589,8 +587,8 @@ ros2 launch dsr_bringup2 dsr_bringup2_rviz.launch.py mode:=virtual host:=127.0.0
 
 | 자료 | 내용 |
 |------|------|
-| 🎬 [시연 영상 (YouTube)](https://youtu.be/jMjsvoHvxIU) | 프로젝트 시연 영상 |
-| 🖼️ [`docs/assets/presentation/`](docs/assets/presentation/) | 프로젝트 발표 「Fairy Rokey Cakey」에서 가져온 구성도, 화면, 그래프, 현장 사진 |
+| [시연 영상 (YouTube)](https://youtu.be/jMjsvoHvxIU) | 프로젝트 시연 영상 |
+| [`docs/assets/presentation/`](docs/assets/presentation/) | 프로젝트 발표 「Fairy Rokey Cakey」에서 가져온 구성도, 화면, 그래프, 현장 사진 |
 
 읽는 순서와 용어 정리는 [문서 인덱스](docs/README.md)에 있다.
 
@@ -643,6 +641,6 @@ cobot1/                              ← 저장소 루트 = ROS 2 패키지
 
 <div align="center">
 
-**라이선스** — [Apache License 2.0](LICENSE)
+라이선스: [Apache License 2.0](LICENSE)
 
 </div>
